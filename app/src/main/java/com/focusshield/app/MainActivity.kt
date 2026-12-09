@@ -4,21 +4,23 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.provider.Settings
 import android.text.TextUtils
 import android.view.Gravity
+import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import androidx.cardview.widget.CardView
 
 class MainActivity : AppCompatActivity() {
 
-    private lateinit var statusText: TextView
+    private lateinit var statusBadge: TextView
+    private lateinit var permButton: Button
     private lateinit var blockedCountText: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -27,73 +29,139 @@ class MainActivity : AppCompatActivity() {
         val prefs = getSharedPreferences("FocusShieldPrefs", Context.MODE_PRIVATE)
 
         val scrollView = ScrollView(this).apply {
-            setBackgroundColor(Color.parseColor("#0D1117"))
+            setBackgroundColor(Color.parseColor("#090D16"))
             isFillViewport = true
         }
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(48, 64, 48, 64)
+            setPadding(44, 56, 44, 56)
         }
 
-        val title = TextView(this).apply {
-            text = "🛡️ FocusShield"
-            textSize = 28f
+        // Modern Gradient Hero Banner
+        val heroBanner = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.parseColor("#1E293B"), Color.parseColor("#0F172A"))
+            ).apply {
+                cornerRadius = 42f
+                setStroke(2, Color.parseColor("#334155"))
+            }
+            setPadding(44, 44, 44, 44)
+            val params = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            params.setMargins(0, 0, 0, 36)
+            layoutParams = params
+        }
+
+        val appTitle = TextView(this).apply {
+            text = "🛡️ FocusShield v2.0"
+            textSize = 26f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.WHITE)
         }
-        val subtitle = TextView(this).apply {
-            text = "Ultra Battery-Friendly • 100% Offline Privacy"
+
+        val tagline = TextView(this).apply {
+            text = "App & Browser Blocker • 100% Offline"
             textSize = 13f
-            setTextColor(Color.parseColor("#8B949E"))
-            setPadding(0, 8, 0, 40)
+            setTextColor(Color.parseColor("#94A3B8"))
+            setPadding(0, 6, 0, 28)
         }
-        root.addView(title)
-        root.addView(subtitle)
 
-        statusText = TextView(this).apply {
-            textSize = 15f
+        statusBadge = TextView(this).apply {
+            textSize = 13f
             setTypeface(null, Typeface.BOLD)
-            setPadding(0, 0, 0, 16)
+            setPadding(28, 14, 28, 14)
         }
-        val permButton = Button(this).apply {
+
+        permButton = Button(this).apply {
             text = "Enable Blocker Permission"
-            setBackgroundColor(Color.parseColor("#238636"))
+            textSize = 14f
+            isAllCaps = false
+            setTypeface(null, Typeface.BOLD)
             setTextColor(Color.WHITE)
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#2563EB"))
+                cornerRadius = 28f
+            }
+            val btnParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            btnParams.setMargins(0, 24, 0, 0)
+            layoutParams = btnParams
             setOnClickListener {
                 startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             }
         }
-        root.addView(createCard(statusText, permButton))
 
+        heroBanner.addView(appTitle)
+        heroBanner.addView(tagline)
+        heroBanner.addView(statusBadge)
+        heroBanner.addView(permButton)
+        root.addView(heroBanner)
+
+        // Stats Highlight Card
+        val statsRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val statsTextCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
         blockedCountText = TextView(this).apply {
-            textSize = 16f
-            setTextColor(Color.parseColor("#58A6FF"))
+            textSize = 22f
             setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#38BDF8"))
         }
-        val statsSub = TextView(this).apply {
-            text = "Distractions blocked today (GPay, Calls & Maps stay unlocked)"
+        val statsLabel = TextView(this).apply {
+            text = "Distractions Blocked (Apps & Web)"
             textSize = 12f
-            setTextColor(Color.parseColor("#8B949E"))
-            setPadding(0, 8, 0, 0)
+            setTextColor(Color.parseColor("#94A3B8"))
+            setPadding(0, 4, 0, 0)
         }
-        root.addView(createCard(blockedCountText, statsSub))
+        statsTextCol.addView(blockedCountText)
+        statsTextCol.addView(statsLabel)
+        statsRow.addView(statsTextCol)
+        root.addView(createModernCard(statsRow))
 
+        // Section Header
+        val sectionHeader = TextView(this).apply {
+            text = "PROTECTION SHIELDS"
+            textSize = 12f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#64748B"))
+            letterSpacing = 0.1f
+            setPadding(8, 8, 0, 20)
+        }
+        root.addView(sectionHeader)
+
+        // Shield Toggles
         root.addView(createShieldCard(
-            "📱 Social Shield",
-            "Blocks Instagram, Facebook, X, Snapchat & Reddit",
+            "📱 Social Media App Shield",
+            "Blocks Instagram, Facebook, X, Snapchat & Reddit apps",
             prefs.getBoolean("social_shield", true)
         ) { isChecked -> prefs.edit().putBoolean("social_shield", isChecked).apply() })
 
         root.addView(createShieldCard(
-            "🎮 Gamer Shield",
-            "Blocks BGMI, Free Fire, PUBG, COD & Mobile Games",
+            "🌐 Browser Web Shield",
+            "Blocks social sites inside Chrome, Brave, Edge & Opera",
+            prefs.getBoolean("browser_shield", true)
+        ) { isChecked -> prefs.edit().putBoolean("browser_shield", isChecked).apply() })
+
+        root.addView(createShieldCard(
+            "🎮 Gaming App Shield",
+            "Blocks BGMI, Free Fire, PUBG, COD & Clash of Clans",
             prefs.getBoolean("gamer_shield", false)
         ) { isChecked -> prefs.edit().putBoolean("gamer_shield", isChecked).apply() })
 
         root.addView(createShieldCard(
-            "⚡ Super Focus Whitelist Mode",
-            "Blocks YouTube & Chrome; allows only Calls, WhatsApp, GPay & Maps",
+            "⚡ Deep Focus Mode",
+            "Blocks YouTube app & site; keeps GPay, Calls & Maps open",
             prefs.getBoolean("super_focus", false)
         ) { isChecked -> prefs.edit().putBoolean("super_focus", isChecked).apply() })
 
@@ -105,14 +173,24 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         val prefs = getSharedPreferences("FocusShieldPrefs", Context.MODE_PRIVATE)
         val count = prefs.getInt("blocked_count", 0)
-        blockedCountText.text = "🔥 $count Distractions Blocked"
+        blockedCountText.text = "🔥 $count Blocked"
 
         if (isAccessibilityEnabled()) {
-            statusText.text = "✅ Shield Protection is ACTIVE"
-            statusText.setTextColor(Color.parseColor("#3FB950"))
+            statusBadge.text = "● PROTECTION ACTIVE"
+            statusBadge.setTextColor(Color.parseColor("#4ADE80"))
+            statusBadge.background = GradientDrawable().apply {
+                setColor(Color.parseColor("#14532D"))
+                cornerRadius = 50f
+            }
+            permButton.visibility = View.GONE
         } else {
-            statusText.text = "⚠️ Permission Needed: Tap below & turn ON FocusShield"
-            statusText.setTextColor(Color.parseColor("#F85149"))
+            statusBadge.text = "● PERMISSION REQUIRED"
+            statusBadge.setTextColor(Color.parseColor("#F87171"))
+            statusBadge.background = GradientDrawable().apply {
+                setColor(Color.parseColor("#7F1D1D"))
+                cornerRadius = 50f
+            }
+            permButton.visibility = View.VISIBLE
         }
     }
 
@@ -121,7 +199,7 @@ class MainActivity : AppCompatActivity() {
         desc: String,
         initialState: Boolean,
         onToggle: (Boolean) -> Unit
-    ): CardView {
+    ): LinearLayout {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -132,15 +210,15 @@ class MainActivity : AppCompatActivity() {
         }
         val hView = TextView(this).apply {
             text = heading
-            textSize = 17f
+            textSize = 16f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.WHITE)
+            setTextColor(Color.parseColor("#F8FAFC"))
         }
         val dView = TextView(this).apply {
             text = desc
-            textSize = 13f
-            setTextColor(Color.parseColor("#8B949E"))
-            setPadding(0, 6, 16, 0)
+            textSize = 12.5f
+            setTextColor(Color.parseColor("#94A3B8"))
+            setPadding(0, 6, 20, 0)
         }
         textCol.addView(hView)
         textCol.addView(dView)
@@ -151,28 +229,26 @@ class MainActivity : AppCompatActivity() {
         }
         row.addView(textCol)
         row.addView(toggle)
-        return createCard(row)
+        return createModernCard(row)
     }
 
-    private fun createCard(vararg views: android.view.View): CardView {
-        val card = CardView(this).apply {
-            setCardBackgroundColor(Color.parseColor("#161B22"))
-            radius = 28f
-            cardElevation = 4f
+    private fun createModernCard(content: View): LinearLayout {
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#131B2E"))
+                cornerRadius = 36f
+                setStroke(2, Color.parseColor("#1E293B"))
+            }
+            setPadding(40, 36, 40, 36)
             val params = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
-            params.setMargins(0, 0, 0, 32)
+            params.setMargins(0, 0, 0, 26)
             layoutParams = params
+            addView(content)
         }
-        val inner = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(40, 36, 40, 36)
-        }
-        views.forEach { inner.addView(it) }
-        card.addView(inner)
-        return card
     }
 
     private fun isAccessibilityEnabled(): Boolean {
