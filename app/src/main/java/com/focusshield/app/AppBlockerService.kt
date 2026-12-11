@@ -3,50 +3,26 @@ package com.focusshield.app
 import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 
 class AppBlockerService : AccessibilityService() {
 
-    private val socialApps = setOf(
-        "com.instagram.android",
-        "com.facebook.katana",
-        "com.facebook.lite",
-        "com.twitter.android",
-        "com.snapchat.android",
-        "com.reddit.frontpage"
-    )
-
-    private val gamingApps = setOf(
-        "com.pubg.imobile",
-        "com.tencent.ig",
-        "com.dts.freefireth",
-        "com.dts.freefiremax",
-        "com.activision.callofduty.shooter",
-        "com.supercell.clashofclans"
-    )
-
-    private val supportedBrowsers = setOf(
+    private val browserPackages = setOf(
         "com.android.chrome",
         "com.brave.browser",
+        "com.brave.browser_beta",
+        "com.brave.browser_nightly",
         "com.opera.browser",
-        "com.microsoft.emmx"
-    )
-
-    private val socialDomains = listOf(
-        "instagram.com",
-        "facebook.com",
-        "m.facebook.com",
-        "x.com",
-        "twitter.com",
-        "snapchat.com",
-        "reddit.com"
-    )
-
-    private val superFocusDomains = listOf(
-        "youtube.com",
-        "m.youtube.com",
-        "youtu.be"
+        "com.opera.mini.native",
+        "com.microsoft.emmx",
+        "org.mozilla.firefox",
+        "com.kiwibrowser.browser",
+        "com.sec.android.app.sbrowser",
+        "com.mi.globalbrowser",
+        "com.android.browser"
     )
 
     private val safeWhitelist = setOf(
@@ -57,74 +33,133 @@ class AppBlockerService : AccessibilityService() {
         "com.whatsapp",
         "com.google.android.apps.maps",
         "com.android.dialer",
-        "com.google.android.dialer",
-        "com.android.settings"
+        "com.miui.home",
+        "com.android.systemui"
     )
 
-    private var lastBlockTime = 0L
+    private val handler = Handler(Looper.getMainLooper())
+    private var lastActivityLaunchTime = 0L
+    private var lastCountIncrementTime = 0L
+
+    private val watchdogRunnable = object : Runnable {
+        override fun run() {
+            try {
+                scanActiveScreen(null)
+            } catch (_: Exception) {
+            }
+            handler.postDelayed(this, 160L)
+        }
+    }
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        handler.removeCallbacks(watchdogRunnable)
+        handler.post(watchdogRunnable)
+    }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        val pkg = event?.packageName?.toString() ?: return
-        if (pkg in safeWhitelist) return
+        scanActiveScreen(event)
+    }
+
+    private fun scanActiveScreen(event: AccessibilityEvent?) {
+        val rootNode = rootInActiveWindow
+        val activePkg = rootNode?.packageName?.toString()
+            ?: event?.packageName?.toString()
+            ?: return
+
+        if (activePkg in safeWhitelist) return
 
         val prefs = getSharedPreferences("FocusShieldPrefs", Context.MODE_PRIVATE)
-        val socialOn = prefs.getBoolean("social_shield", true)
-        val gamerOn = prefs.getBoolean("gamer_shield", false)
-        val browserBlockOn = prefs.getBoolean("browser_shield", true)
-        val superFocusOn = prefs.getBoolean("super_focus", false)
+        val securityMode = prefs.getString("security_mode", "NORMAL") ?: "NORMAL"
 
-        // 1. Check Direct App Launch
-        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-            val blockApp = (socialOn && pkg in socialApps) ||
-                    (gamerOn && pkg in gamingApps) ||
-                    (superFocusOn && (pkg in socialApps || pkg in gamingApps || pkg == "com.google.android.youtube"))
-
-            if (blockApp) {
-                triggerBlock(prefs, pkg)
-                return
-            }
+        // Strict Mode: Block System Settings & Package Installer to prevent disabling/uninstall
+        if (securityMode == "STRICT" && (activePkg == "com.android.settings" || activePkg.contains("packageinstaller"))) {
+            enforceHardBlock(prefs, "Settings Locked (Strict Mode)")
+            return
         }
 
-        // 2. Check Browser URL Bar
-        if ((browserBlockOn || superFocusOn) && pkg in supportedBrowsers) {
-            val rootNode = rootInActiveWindow ?: return
-            val detectedUrl = extractUrlFromBrowser(rootNode)?.lowercase() ?: return
+        val rules = RuleManager.getRules(this)
 
-            val blockSocialSite = browserBlockOn && socialOn && socialDomains.any { detectedUrl.contains(it) }
-            val blockSuperSite = superFocusOn && (socialDomains.any { detectedUrl.contains(it) } || superFocusDomains.any { detectedUrl.contains(it) })
+        // 1. Check Custom & Built-in App Rules
+        val matchedAppRule = rules.firstOrNull { !it.isWebsite && it.id == activePkg }
+        if (matchedAppRule != null && RuleManager.shouldBlockRule(this, matchedAppRule)) {
+            enforceHardBlock(prefs, matchedAppRule.label)
+            return
+        }
 
-            if (blockSocialSite || blockSuperSite) {
-                triggerBlock(prefs, detectedUrl)
+        // 2. Check Browser Websites
+        val isBrowser = activePkg in browserPackages ||
+                activePkg.contains("browser") ||
+                activePkg.contains("chrome") ||
+                activePkg.contains("brave")
+
+        if (isBrowser && rootNode != null) {
+            val activeWebRules = rules.filter { it.isWebsite && RuleManager.shouldBlockRule(this, it) }
+            if (activeWebRules.isNotEmpty()) {
+                val matchedDomain = findBlockedDomain(rootNode, activeWebRules.map { it.id.lowercase() }, 0)
+                if (matchedDomain != null) {
+                    enforceHardBlock(prefs, matchedDomain)
+                }
             }
         }
     }
 
-    private fun extractUrlFromBrowser(node: AccessibilityNodeInfo?): String? {
-        if (node == null) return null
-        val viewId = node.viewIdResourceName ?: ""
-        if (viewId.contains("url_bar") || viewId.contains("address_bar") || viewId.contains("location_bar")) {
-            return node.text?.toString()
+    private fun findBlockedDomain(node: AccessibilityNodeInfo?, domains: List<String>, depth: Int): String? {
+        if (node == null || depth > 18) return null
+
+        val viewId = node.viewIdResourceName?.lowercase() ?: ""
+        val className = node.className?.toString() ?: ""
+        val rawText = node.text?.toString()?.lowercase()?.trim() ?: ""
+        val contentDesc = node.contentDescription?.toString()?.lowercase()?.trim() ?: ""
+
+        val isUrlField = viewId.contains("url") ||
+                viewId.contains("address") ||
+                viewId.contains("location") ||
+                viewId.contains("omnibox") ||
+                viewId.contains("toolbar") ||
+                className.contains("EditText") ||
+                (rawText.length in 4..160 && rawText.contains("."))
+
+        if (isUrlField) {
+            val hit = domains.firstOrNull { rawText.contains(it) || contentDesc.contains(it) }
+            if (hit != null) return hit
         }
+
         for (i in 0 until node.childCount) {
-            val result = extractUrlFromBrowser(node.getChild(i))
-            if (result != null) return result
+            val childFound = findBlockedDomain(node.getChild(i), domains, depth + 1)
+            if (childFound != null) return childFound
         }
         return null
     }
 
-    private fun triggerBlock(prefs: android.content.SharedPreferences, target: String) {
+    private fun enforceHardBlock(prefs: android.content.SharedPreferences, target: String) {
         val now = System.currentTimeMillis()
-        if (now - lastBlockTime < 1200) return
-        lastBlockTime = now
+        performGlobalAction(GLOBAL_ACTION_HOME)
 
-        val count = prefs.getInt("blocked_count", 0) + 1
-        prefs.edit().putInt("blocked_count", count).apply()
-
-        val blockIntent = Intent(this, BlockedActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            putExtra("BLOCKED_TARGET", target)
+        if (now - lastCountIncrementTime > 1000L) {
+            lastCountIncrementTime = now
+            val count = prefs.getInt("blocked_count", 0) + 1
+            prefs.edit().putInt("blocked_count", count).apply()
         }
-        startActivity(blockIntent)
+
+        if (now - lastActivityLaunchTime > 300L) {
+            lastActivityLaunchTime = now
+            val blockIntent = Intent(this, BlockedActivity::class.java).apply {
+                addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                    Intent.FLAG_ACTIVITY_NO_ANIMATION
+                )
+                putExtra("BLOCKED_TARGET", target)
+            }
+            startActivity(blockIntent)
+        }
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacks(watchdogRunnable)
+        super.onDestroy()
     }
 
     override fun onInterrupt() {}
