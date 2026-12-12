@@ -1,0 +1,2168 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>FocusShield v4.0</title>
+<style>
+  :root {
+    --bg-grad: linear-gradient(155deg, #0b0e2b 0%, #11153f 48%, #171c52 100%);
+    --text-primary: #f8fafc;
+    --text-secondary: #a5b4cf;
+    --text-muted: #7688a9;
+    --glass-bg: rgba(255, 255, 255, 0.085);
+    --glass-bg-strong: rgba(20, 26, 68, 0.74);
+    --glass-card-hover: rgba(255, 255, 255, 0.125);
+    --glass-border: rgba(255, 255, 255, 0.16);
+    --glass-highlight: rgba(255, 255, 255, 0.28);
+    --glass-shadow: 0 16px 40px rgba(4, 7, 24, 0.45);
+    --nav-bg: rgba(14, 18, 52, 0.72);
+    --nav-border: rgba(255, 255, 255, 0.18);
+    --input-bg: rgba(10, 14, 40, 0.56);
+    --chip-bg: rgba(255, 255, 255, 0.09);
+    --aurora-cyan: #5ee7d0;
+    --aurora-violet: #8b7bff;
+    --aurora-pink: #ff7eb6;
+    --danger: #fb7185;
+    --warn: #fbbf24;
+    --ring-track: rgba(255, 255, 255, 0.11);
+    --blob-opacity: 0.56;
+  }
+
+  html[data-theme="light"] {
+    --bg-grad: linear-gradient(155deg, #eef4ff 0%, #e5ecff 50%, #f4edff 100%);
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+    --glass-bg: rgba(255, 255, 255, 0.58);
+    --glass-bg-strong: rgba(255, 255, 255, 0.84);
+    --glass-card-hover: rgba(255, 255, 255, 0.78);
+    --glass-border: rgba(255, 255, 255, 0.85);
+    --glass-highlight: rgba(255, 255, 255, 0.95);
+    --glass-shadow: 0 14px 36px rgba(79, 70, 229, 0.10);
+    --nav-bg: rgba(255, 255, 255, 0.74);
+    --nav-border: rgba(255, 255, 255, 0.92);
+    --input-bg: rgba(255, 255, 255, 0.72);
+    --chip-bg: rgba(15, 23, 42, 0.06);
+    --ring-track: rgba(15, 23, 42, 0.09);
+    --blob-opacity: 0.44;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  input, textarea {
+    user-select: text;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    color: var(--text-primary);
+    background: var(--bg-grad);
+  }
+
+  /* Animated Aurora Background */
+  .aurora-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    background: var(--bg-grad);
+    transition: background 0.35s ease;
+  }
+
+  .blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(68px);
+    opacity: var(--blob-opacity);
+    will-change: transform;
+  }
+
+  .blob-cyan {
+    width: 280px;
+    height: 280px;
+    background: radial-gradient(circle, #5ee7d0 0%, rgba(94, 231, 208, 0) 72%);
+    top: -70px;
+    left: -60px;
+    animation: floatCyan 14s ease-in-out infinite alternate;
+  }
+
+  .blob-violet {
+    width: 320px;
+    height: 320px;
+    background: radial-gradient(circle, #8b7bff 0%, rgba(139, 123, 255, 0) 72%);
+    top: 22%;
+    right: -110px;
+    animation: floatViolet 18s ease-in-out infinite alternate;
+  }
+
+  .blob-pink {
+    width: 290px;
+    height: 290px;
+    background: radial-gradient(circle, #ff7eb6 0%, rgba(255, 126, 182, 0) 72%);
+    bottom: 4%;
+    left: -70px;
+    animation: floatPink 16s ease-in-out infinite alternate;
+  }
+
+  @keyframes floatCyan {
+    0% { transform: translate(0px, 0px) scale(1); }
+    100% { transform: translate(55px, 45px) scale(1.18); }
+  }
+  @keyframes floatViolet {
+    0% { transform: translate(0px, 0px) scale(1); }
+    100% { transform: translate(-60px, 55px) scale(1.14); }
+  }
+  @keyframes floatPink {
+    0% { transform: translate(0px, 0px) scale(1); }
+    100% { transform: translate(65px, -45px) scale(1.16); }
+  }
+
+  /* App Shell */
+  .app-shell {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    width: 100%;
+  }
+
+  .top-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 18px 10px;
+    flex-shrink: 0;
+  }
+
+  .brand-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand-logo {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 18px rgba(94, 231, 208, 0.16);
+  }
+
+  .brand-title {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    line-height: 1.15;
+  }
+
+  .brand-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--aurora-cyan);
+    box-shadow: 0 0 8px var(--aurora-cyan);
+  }
+
+  .status-dot.warn {
+    background: var(--warn);
+    box-shadow: 0 0 8px var(--warn);
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .theme-btn {
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--glass-border);
+    background: var(--glass-bg);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+
+  /* Scrollable Main Area */
+  .main-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 6px 16px 108px;
+    scrollbar-width: none;
+  }
+  .main-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Frosted Glass Cards */
+  .glass-card {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+    backdrop-filter: blur(22px) saturate(155%);
+    -webkit-backdrop-filter: blur(22px) saturate(155%);
+    border-radius: 24px;
+    padding: 16px;
+    margin-bottom: 14px;
+    transition: transform 0.16s ease, background 0.2s ease;
+  }
+
+  .glass-card.warn-card {
+    background: linear-gradient(135deg, rgba(251, 191, 36, 0.16), rgba(255, 126, 182, 0.10));
+    border-color: rgba(251, 191, 36, 0.42);
+  }
+
+  .glass-card.focus-banner {
+    background: linear-gradient(135deg, rgba(94, 231, 208, 0.18), rgba(139, 123, 255, 0.20));
+    border-color: rgba(94, 231, 208, 0.45);
+  }
+
+  .section-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin: 14px 4px 8px;
+  }
+
+  /* Buttons & Pills */
+  .btn-aurora {
+    border: none;
+    border-radius: 999px;
+    padding: 10px 18px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0b0e2b;
+    background: linear-gradient(135deg, #5ee7d0 0%, #8b7bff 60%, #ff7eb6 100%);
+    box-shadow: 0 8px 22px rgba(94, 231, 208, 0.25);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn-aurora:active {
+    transform: scale(0.97);
+  }
+
+  .btn-glass {
+    border: 1px solid var(--glass-border);
+    border-radius: 999px;
+    padding: 9px 15px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+    background: var(--chip-bg);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .btn-danger {
+    border: 1px solid rgba(251, 113, 133, 0.4);
+    border-radius: 999px;
+    padding: 9px 15px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #fb7185;
+    background: rgba(251, 113, 133, 0.14);
+    cursor: pointer;
+  }
+
+  /* Home Hero Ring & Metrics */
+  .hero-grid {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .ring-wrap {
+    position: relative;
+    width: 132px;
+    height: 132px;
+    flex-shrink: 0;
+  }
+
+  .ring-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 12px;
+  }
+
+  .ring-value {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.4px;
+  }
+
+  .ring-sub {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+
+  .stat-stack {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .mini-stat {
+    background: var(--chip-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    padding: 11px 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .mini-stat-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  .mini-stat-num {
+    font-size: 19px;
+    font-weight: 800;
+    background: linear-gradient(135deg, #5ee7d0, #8b7bff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  /* Permission rows */
+  .perm-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .perm-row:first-of-type {
+    border-top: none;
+  }
+
+  /* Top Used Apps */
+  .app-usage-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 0;
+  }
+
+  .app-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 14px;
+    color: #0b0e2b;
+    flex-shrink: 0;
+  }
+
+  .usage-meta {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .usage-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13.5px;
+    font-weight: 600;
+    margin-bottom: 5px;
+  }
+
+  .usage-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-right: 8px;
+  }
+
+  .usage-time {
+    font-size: 12px;
+    color: var(--text-secondary);
+    flex-shrink: 0;
+  }
+
+  .bar-track {
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--ring-track);
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #5ee7d0, #8b7bff, #ff7eb6);
+  }
+
+  /* Templates Grid */
+  .templates-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .template-pill {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 0 var(--glass-highlight);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-radius: 18px;
+    padding: 12px;
+    text-align: left;
+    cursor: pointer;
+    color: var(--text-primary);
+  }
+  .template-pill:active {
+    transform: scale(0.98);
+  }
+  .template-title {
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 3px;
+  }
+  .template-desc {
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+
+  /* Rule Card */
+  .rule-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+  }
+
+  .rule-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .rule-badge {
+    width: 40px;
+    height: 40px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, rgba(94, 231, 208, 0.22), rgba(139, 123, 255, 0.22));
+    border: 1px solid var(--glass-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    flex-shrink: 0;
+  }
+
+  .rule-title {
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .rule-summary {
+    font-size: 12px;
+    color: var(--aurora-cyan);
+    font-weight: 600;
+    margin-top: 3px;
+  }
+
+  html[data-theme="light"] .rule-summary {
+    color: #0284c7;
+  }
+
+  /* iOS Switch */
+  .ios-switch {
+    position: relative;
+    width: 48px;
+    height: 28px;
+    flex-shrink: 0;
+  }
+  .ios-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+  .ios-slider {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.35);
+    border: 1px solid var(--glass-border);
+    transition: 0.22s ease;
+    cursor: pointer;
+  }
+  .ios-slider::before {
+    content: "";
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    left: 2px;
+    top: 2px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.28);
+    transition: 0.22s ease;
+  }
+  .ios-switch input:checked + .ios-slider {
+    background: linear-gradient(135deg, #5ee7d0, #8b7bff);
+  }
+  .ios-switch input:checked + .ios-slider::before {
+    transform: translateX(20px);
+  }
+
+  /* Timer Tab */
+  .timer-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 22px 16px;
+  }
+
+  .timer-ring-wrap {
+    position: relative;
+    width: 220px;
+    height: 220px;
+    margin: 6px 0 18px;
+  }
+
+  .timer-clock-text {
+    font-size: 40px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .preset-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 18px;
+  }
+
+  .preset-chip {
+    padding: 8px 15px;
+    border-radius: 999px;
+    border: 1px solid var(--glass-border);
+    background: var(--chip-bg);
+    color: var(--text-primary);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .preset-chip.active {
+    background: linear-gradient(135deg, #5ee7d0, #8b7bff);
+    color: #0b0e2b;
+    border-color: transparent;
+  }
+
+  /* Insights Chart */
+  .chart-bars {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8px;
+    height: 150px;
+    padding: 18px 4px 4px;
+  }
+
+  .chart-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+    justify-content: flex-end;
+  }
+
+  .chart-val {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    margin-bottom: 5px;
+  }
+
+  .chart-bar {
+    width: 100%;
+    max-width: 28px;
+    min-height: 8px;
+    border-radius: 10px 10px 6px 6px;
+    background: rgba(139, 123, 255, 0.36);
+    border: 1px solid var(--glass-border);
+    transition: height 0.3s ease;
+  }
+
+  .chart-bar.today {
+    background: linear-gradient(180deg, #5ee7d0, #8b7bff);
+    box-shadow: 0 4px 16px rgba(94, 231, 208, 0.35);
+  }
+
+  .chart-day {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-top: 7px;
+  }
+
+  .insights-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .insight-tile {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    padding: 14px 10px;
+    text-align: center;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+
+  .insight-num {
+    font-size: 22px;
+    font-weight: 800;
+    background: linear-gradient(135deg, #5ee7d0, #ff7eb6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .insight-lbl {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-top: 4px;
+  }
+
+  /* Security Mode Cards */
+  .mode-card {
+    cursor: pointer;
+    position: relative;
+  }
+  .mode-card.active {
+    border-color: rgba(94, 231, 208, 0.72);
+    background: linear-gradient(135deg, rgba(94, 231, 208, 0.16), rgba(139, 123, 255, 0.14));
+  }
+  .mode-pill {
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #5ee7d0, #8b7bff);
+    color: #0b0e2b;
+  }
+
+  /* Floating Bottom Navigation (5 Tabs) */
+  .floating-nav-wrap {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 14px;
+    z-index: 20;
+  }
+
+  .floating-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--nav-bg);
+    border: 1px solid var(--nav-border);
+    box-shadow: 0 18px 42px rgba(4, 7, 24, 0.42), inset 0 1px 0 var(--glass-highlight);
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    border-radius: 28px;
+    padding: 6px;
+  }
+
+  .nav-tab {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    padding: 8px 4px;
+    border-radius: 22px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .nav-tab svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .nav-tab.active {
+    color: var(--text-primary);
+    background: linear-gradient(135deg, rgba(94, 231, 208, 0.24), rgba(139, 123, 255, 0.24));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  }
+
+  .nav-tab.active svg {
+    stroke: #5ee7d0;
+  }
+
+  html[data-theme="light"] .nav-tab.active svg {
+    stroke: #4f46e5;
+  }
+
+  /* Modals & Sheets */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(5, 8, 26, 0.62);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal-sheet {
+    width: 100%;
+    max-height: 88vh;
+    overflow-y: auto;
+    background: var(--glass-bg-strong);
+    border-top: 1px solid var(--glass-border);
+    box-shadow: 0 -16px 48px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(30px);
+    -webkit-backdrop-filter: blur(30px);
+    border-radius: 28px 28px 0 0;
+    padding: 18px 18px 28px;
+    animation: slideUp 0.2s ease;
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(30px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .sheet-handle {
+    width: 42px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--text-muted);
+    opacity: 0.45;
+    margin: 0 auto 14px;
+  }
+
+  .glass-input {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--glass-border);
+    background: var(--input-bg);
+    color: var(--text-primary);
+    font-size: 14px;
+    outline: none;
+    margin-bottom: 10px;
+  }
+
+  .seg-tabs {
+    display: flex;
+    background: var(--chip-bg);
+    border-radius: 14px;
+    padding: 4px;
+    margin-bottom: 12px;
+  }
+
+  .seg-btn {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 9px;
+    border-radius: 11px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .seg-btn.active {
+    background: linear-gradient(135deg, rgba(94, 231, 208, 0.28), rgba(139, 123, 255, 0.28));
+    color: var(--text-primary);
+  }
+
+  .app-pick-list {
+    max-height: 240px;
+    overflow-y: auto;
+    border-radius: 16px;
+    border: 1px solid var(--glass-border);
+    background: var(--input-bg);
+    margin-bottom: 12px;
+  }
+
+  .app-pick-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 13px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    cursor: pointer;
+  }
+  .app-pick-item:last-child {
+    border-bottom: none;
+  }
+  .app-pick-item.selected {
+    background: rgba(94, 231, 208, 0.18);
+  }
+
+  .mode-option {
+    padding: 11px 13px;
+    border-radius: 14px;
+    border: 1px solid var(--glass-border);
+    background: var(--chip-bg);
+    margin-bottom: 8px;
+    cursor: pointer;
+  }
+  .mode-option.selected {
+    border-color: #5ee7d0;
+    background: rgba(94, 231, 208, 0.16);
+  }
+
+  .time-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 8px 0 12px;
+  }
+
+  /* PIN Lock Screen */
+  .pin-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    backdrop-filter: blur(26px);
+    -webkit-backdrop-filter: blur(26px);
+  }
+  .pin-overlay.open {
+    display: flex;
+  }
+
+  .pin-card {
+    width: 100%;
+    max-width: 340px;
+    text-align: center;
+  }
+
+  .pin-dots {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin: 22px 0;
+  }
+
+  .pin-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid var(--glass-border);
+    transition: all 0.15s ease;
+  }
+  .pin-dot.filled {
+    background: linear-gradient(135deg, #5ee7d0, #8b7bff);
+    border-color: transparent;
+    box-shadow: 0 0 12px rgba(94, 231, 208, 0.65);
+  }
+
+  .keypad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 8px;
+  }
+
+  .key-btn {
+    height: 58px;
+    border-radius: 20px;
+    border: 1px solid var(--glass-border);
+    background: var(--glass-bg);
+    color: var(--text-primary);
+    font-size: 21px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .key-btn:active {
+    background: rgba(94, 231, 208, 0.25);
+  }
+
+  /* Toast */
+  .toast-pill {
+    position: fixed;
+    top: 66px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-12px);
+    z-index: 120;
+    background: var(--glass-bg-strong);
+    border: 1px solid rgba(94, 231, 208, 0.55);
+    color: var(--text-primary);
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38);
+    backdrop-filter: blur(22px);
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.22s ease;
+    max-width: 88vw;
+    text-align: center;
+  }
+  .toast-pill.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .row-between {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .muted {
+    color: var(--text-secondary);
+    font-size: 12.5px;
+  }
+</style>
+</head>
+<body>
+
+<div class="aurora-bg">
+  <div class="blob blob-cyan"></div>
+  <div class="blob blob-violet"></div>
+  <div class="blob blob-pink"></div>
+</div>
+
+<div id="toast" class="toast-pill"></div>
+
+<div class="app-shell">
+  <header class="top-header">
+    <div class="brand-wrap">
+      <div class="brand-logo">
+        <!-- FocusShield Aurora Shield + Target + Clock Icon (No Padlocks) -->
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2.5L19.5 5.6V11.6C19.5 16.4 16.3 20 12 21.6C7.7 20 4.5 16.4 4.5 11.6V5.6L12 2.5Z" stroke="url(#brandGrad)" stroke-width="1.9" fill="rgba(94,231,208,0.12)"/>
+          <circle cx="12" cy="11.8" r="4.6" stroke="#5ee7d0" stroke-width="1.5"/>
+          <path d="M12 9.4V11.8L13.9 13" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <defs>
+            <linearGradient id="brandGrad" x1="4" y1="2" x2="20" y2="22" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#5ee7d0"/>
+              <stop offset="0.55" stop-color="#8b7bff"/>
+              <stop offset="1" stop-color="#ff7eb6"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">FocusShield <span style="font-size:11px;font-weight:700;opacity:0.75;">v4.0</span></div>
+        <div id="brandStatus" class="brand-status">
+          <span id="statusDot" class="status-dot"></span>
+          <span id="statusText">Loading shield...</span>
+        </div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="themeToggleBtn" class="theme-btn" onclick="toggleTheme()">
+        <span id="themeIcon">☀️</span>
+        <span id="themeLabel">Light</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="mainContent" class="main-scroll"></main>
+
+  <div class="floating-nav-wrap">
+    <nav class="floating-nav">
+      <button class="nav-tab active" data-tab="home" onclick="switchTab('home')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>
+        </svg>
+        <span>Home</span>
+      </button>
+      <button class="nav-tab" data-tab="rules" onclick="switchTab('rules')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2.5L19 5.5V11.5C19 16.2 16 19.8 12 21.5C8 19.8 5 16.2 5 11.5V5.5L12 2.5Z"/>
+          <circle cx="12" cy="11.5" r="3"/>
+        </svg>
+        <span>Rules</span>
+      </button>
+      <button class="nav-tab" data-tab="timer" onclick="switchTab('timer')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5"/><path d="M9 2h6"/>
+        </svg>
+        <span>Timer</span>
+      </button>
+      <button class="nav-tab" data-tab="insights" onclick="switchTab('insights')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 20V14"/><path d="M10 20V9"/><path d="M16 20V5"/><path d="M22 20H2"/>
+        </svg>
+        <span>Insights</span>
+      </button>
+      <button class="nav-tab" data-tab="more" onclick="switchTab('more')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.8 3.6-6 8-6s8 2.2 8 6"/>
+        </svg>
+        <span>More</span>
+      </button>
+    </nav>
+  </div>
+</div>
+
+<!-- Add / Edit Rule Modal -->
+<div id="ruleModal" class="modal-backdrop" onclick="if(event.target===this) closeRuleModal()">
+  <div class="modal-sheet">
+    <div class="sheet-handle"></div>
+    <div class="row-between" style="margin-bottom:12px;">
+      <div id="ruleModalTitle" style="font-size:18px;font-weight:800;">Add Control Rule</div>
+      <button class="btn-glass" style="padding:6px 12px;" onclick="closeRuleModal()">Close</button>
+    </div>
+
+    <div id="targetTypeWrap">
+      <div class="seg-tabs">
+        <button id="segAppBtn" class="seg-btn active" onclick="setRuleTargetType(false)">Installed App</button>
+        <button id="segWebBtn" class="seg-btn" onclick="setRuleTargetType(true)">Website Domain</button>
+      </div>
+
+      <div id="appPickerSection">
+        <input id="appSearchInput" class="glass-input" type="text" placeholder="Search installed apps (Instagram, YouTube...)" oninput="filterAppList()" />
+        <div id="appPickList" class="app-pick-list"></div>
+      </div>
+
+      <div id="webInputSection" style="display:none;">
+        <input id="webDomainInput" class="glass-input" type="text" placeholder="Enter domain e.g. instagram.com, x.com, reddit.com" />
+      </div>
+    </div>
+
+    <div class="section-label" style="margin-top:4px;">Control Mode</div>
+    <div id="modeOptionsList">
+      <div class="mode-option selected" data-mode="ALWAYS" onclick="selectRuleMode('ALWAYS')">
+        <div style="font-weight:700;font-size:13.5px;">Always Block (24/7)</div>
+        <div class="muted">Zero-bypass shield active all day and night</div>
+      </div>
+      <div class="mode-option" data-mode="SCHEDULE_ALLOW" onclick="selectRuleMode('SCHEDULE_ALLOW')">
+        <div style="font-weight:700;font-size:13.5px;">Allowed Only During Specific Hours</div>
+        <div class="muted">Blocked outside your chosen window (e.g. 08:00 – 09:00)</div>
+      </div>
+      <div class="mode-option" data-mode="SCHEDULE_BLOCK" onclick="selectRuleMode('SCHEDULE_BLOCK')">
+        <div style="font-weight:700;font-size:13.5px;">Blocked During Specific Hours</div>
+        <div class="muted">Work / Study block window (e.g. 09:00 – 17:00)</div>
+      </div>
+      <div id="dailyLimitModeOpt" class="mode-option" data-mode="DAILY_LIMIT" onclick="selectRuleMode('DAILY_LIMIT')">
+        <div style="font-weight:700;font-size:13.5px;">Daily Time Limit</div>
+        <div class="muted">Auto-blocks once today's UsageStats limit is reached</div>
+      </div>
+    </div>
+
+    <div id="scheduleTimesWrap" class="time-row" style="display:none;">
+      <div>
+        <div class="muted" style="margin-bottom:4px;">Start Time</div>
+        <input id="ruleStartTime" class="glass-input" type="time" value="08:00" style="margin-bottom:0;" />
+      </div>
+      <div>
+        <div class="muted" style="margin-bottom:4px;">End Time</div>
+        <input id="ruleEndTime" class="glass-input" type="time" value="09:00" style="margin-bottom:0;" />
+      </div>
+    </div>
+
+    <div id="dailyLimitWrap" style="display:none;margin:8px 0 12px;">
+      <div class="muted" style="margin-bottom:4px;">Daily Limit (minutes/day)</div>
+      <input id="ruleDailyMinutes" class="glass-input" type="number" min="1" max="720" value="30" />
+    </div>
+
+    <div style="display:flex;gap:10px;margin-top:14px;">
+      <button id="deleteRuleBtn" class="btn-danger" style="display:none;" onclick="deleteEditingRule()">Delete</button>
+      <button class="btn-aurora" style="flex:1;padding:13px;" onclick="submitRuleModal()">Save Rule</button>
+    </div>
+  </div>
+</div>
+
+<!-- Set PIN Modal -->
+<div id="pinSetupModal" class="modal-backdrop" onclick="if(event.target===this) closePinSetupModal()">
+  <div class="modal-sheet">
+    <div class="sheet-handle"></div>
+    <div id="pinSetupTitle" style="font-size:18px;font-weight:800;margin-bottom:6px;">Enable Protection Mode</div>
+    <div id="pinSetupDesc" class="muted" style="margin-bottom:14px;">Set a 4-digit PIN to protect FocusShield settings.</div>
+    <input id="pinSetupInput" class="glass-input" type="password" inputmode="numeric" maxlength="4" placeholder="Enter 4-digit PIN (e.g. 1234)" style="text-align:center;font-size:20px;letter-spacing:8px;" />
+    <div style="display:flex;gap:10px;margin-top:8px;">
+      <button class="btn-glass" style="flex:1;padding:12px;" onclick="closePinSetupModal()">Cancel</button>
+      <button class="btn-aurora" style="flex:1;padding:12px;" onclick="confirmSetSecurityMode()">Activate</button>
+    </div>
+  </div>
+</div>
+
+<!-- Restore Backup Modal -->
+<div id="restoreModal" class="modal-backdrop" onclick="if(event.target===this) closeRestoreModal()">
+  <div class="modal-sheet">
+    <div class="sheet-handle"></div>
+    <div style="font-size:18px;font-weight:800;margin-bottom:6px;">Restore Rules Backup</div>
+    <div class="muted" style="margin-bottom:10px;">Paste your previously exported FocusShield backup JSON below.</div>
+    <textarea id="restoreJsonInput" class="glass-input" rows="5" placeholder='{"app":"FocusShield","rules":[...]}'></textarea>
+    <div style="display:flex;gap:10px;">
+      <button class="btn-glass" style="flex:1;padding:12px;" onclick="closeRestoreModal()">Cancel</button>
+      <button class="btn-aurora" style="flex:1;padding:12px;" onclick="confirmRestoreBackup()">Restore Rules</button>
+    </div>
+  </div>
+</div>
+
+<!-- PIN Gate Overlay -->
+<div id="pinGateOverlay" class="pin-overlay">
+  <div class="glass-card pin-card">
+    <div style="font-size:12px;font-weight:800;letter-spacing:0.1em;color:var(--aurora-cyan);margin-bottom:6px;">FOCUSSHIELD PROTECTED</div>
+    <div style="font-size:22px;font-weight:800;">Enter 4-Digit PIN</div>
+    <div id="pinGateSub" class="muted" style="margin-top:4px;">Unlock to manage rules &amp; security</div>
+
+    <div class="pin-dots">
+      <div class="pin-dot" id="dot0"></div>
+      <div class="pin-dot" id="dot1"></div>
+      <div class="pin-dot" id="dot2"></div>
+      <div class="pin-dot" id="dot3"></div>
+    </div>
+
+    <div id="pinKeypadWrap">
+      <div class="keypad">
+        <button class="key-btn" onclick="pressPinDigit('1')">1</button>
+        <button class="key-btn" onclick="pressPinDigit('2')">2</button>
+        <button class="key-btn" onclick="pressPinDigit('3')">3</button>
+        <button class="key-btn" onclick="pressPinDigit('4')">4</button>
+        <button class="key-btn" onclick="pressPinDigit('5')">5</button>
+        <button class="key-btn" onclick="pressPinDigit('6')">6</button>
+        <button class="key-btn" onclick="pressPinDigit('7')">7</button>
+        <button class="key-btn" onclick="pressPinDigit('8')">8</button>
+        <button class="key-btn" onclick="pressPinDigit('9')">9</button>
+        <button class="key-btn" style="font-size:13px;" onclick="exitLockedApp()">Exit</button>
+        <button class="key-btn" onclick="pressPinDigit('0')">0</button>
+        <button class="key-btn" style="font-size:16px;" onclick="backspacePin()">⌫</button>
+      </div>
+      <button id="forgotPinBtn" class="btn-glass" style="margin-top:16px;width:100%;display:none;" onclick="showPinRecoveryForm()">Forgot PIN? Recover via Email</button>
+    </div>
+
+    <div id="pinRecoveryWrap" style="display:none;margin-top:10px;">
+      <input id="recoverEmailInput" class="glass-input" type="email" placeholder="Enter your saved recovery email" />
+      <input id="recoverNewPinInput" class="glass-input" type="password" inputmode="numeric" maxlength="4" placeholder="New 4-digit PIN" />
+      <div style="display:flex;gap:8px;">
+        <button class="btn-glass" style="flex:1;" onclick="hidePinRecoveryForm()">Back</button>
+        <button class="btn-aurora" style="flex:1;" onclick="submitPinRecovery()">Reset PIN</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const bridge = window.FocusShieldBridge || null;
+  let state = {};
+  let currentTab = 'home';
+  let timerDurationMins = 25;
+  let timerTickHandle = null;
+  let installedAppsCache = null;
+
+  // Rule modal state
+  let editingRuleId = null;
+  let ruleIsWebsite = false;
+  let selectedApp = null;
+  let selectedRuleMode = 'ALWAYS';
+  let pendingSecurityMode = 'LOCK';
+
+  // PIN gate state
+  let pinBuffer = '';
+
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  function loadState() {
+    if (!bridge) return;
+    try {
+      state = JSON.parse(bridge.getDashboardState());
+    } catch (e) {
+      console.error(e);
+    }
+    applyThemeUI(state.theme || 'dark');
+    if (state.locked) {
+      showPinGate();
+    } else {
+      hidePinGate();
+      renderHeaderStatus();
+      renderActiveTab();
+      syncFocusTimerTicker();
+    }
+  }
+
+  window.onNativeResume = function() {
+    loadState();
+  };
+
+  window.handleBackPress = function() {
+    if (document.getElementById('ruleModal').classList.contains('open')) {
+      closeRuleModal();
+      return 'handled';
+    }
+    if (document.getElementById('pinSetupModal').classList.contains('open')) {
+      closePinSetupModal();
+      return 'handled';
+    }
+    if (document.getElementById('restoreModal').classList.contains('open')) {
+      closeRestoreModal();
+      return 'handled';
+    }
+    if (!state.locked && currentTab !== 'home') {
+      switchTab('home');
+      return 'handled';
+    }
+    return 'exit';
+  };
+
+  function applyThemeUI(theme) {
+    const t = theme === 'light' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+    document.getElementById('themeIcon').textContent = t === 'light' ? '🌙' : '☀️';
+    document.getElementById('themeLabel').textContent = t === 'light' ? 'Dark' : 'Light';
+  }
+
+  function toggleTheme() {
+    const next = (state.theme === 'light') ? 'dark' : 'light';
+    if (bridge) {
+      state = JSON.parse(bridge.setTheme(next));
+    } else {
+      state.theme = next;
+    }
+    applyThemeUI(next);
+  }
+
+  function renderHeaderStatus() {
+    const dot = document.getElementById('statusDot');
+    const txt = document.getElementById('statusText');
+    if (state.hasAccessibility) {
+      dot.classList.remove('warn');
+      txt.textContent = `SHIELD ACTIVE • ${escapeHtml(state.securityMode || 'NORMAL')}`;
+    } else {
+      dot.classList.add('warn');
+      txt.textContent = 'SETUP REQUIRED';
+    }
+  }
+
+  function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tab === tab);
+    });
+    renderActiveTab();
+  }
+
+  function renderActiveTab() {
+    const container = document.getElementById('mainContent');
+    if (currentTab === 'home') container.innerHTML = renderHomeTab();
+    else if (currentTab === 'rules') container.innerHTML = renderRulesTab();
+    else if (currentTab === 'timer') container.innerHTML = renderTimerTab();
+    else if (currentTab === 'insights') container.innerHTML = renderInsightsTab();
+    else if (currentTab === 'more') container.innerHTML = renderMoreTab();
+  }
+
+  function formatDuration(mins) {
+    const m = Math.max(0, Math.round(mins || 0));
+    const h = Math.floor(m / 60);
+    const rem = m % 60;
+    return h > 0 ? `${h}h ${rem}m` : `${rem}m`;
+  }
+
+  // ==================== HOME TAB ====================
+  function renderHomeTab() {
+    const hasAcc = !!state.hasAccessibility;
+    const hasUsage = !!state.hasUsageStats;
+    const screenMins = state.screenTimeMinutes || 0;
+    const screenText = hasUsage ? formatDuration(screenMins) : 'Grant Access';
+    // Progress against an 8-hour (480m) daily scale
+    const pct = hasUsage ? Math.min(100, Math.max(4, Math.round((screenMins / 480) * 100))) : 12;
+    const r = 54;
+    const circ = 2 * Math.PI * r;
+    const dashOffset = circ * (1 - pct / 100);
+
+    let html = '';
+
+    // Permission Status Banner
+    if (!hasAcc || !hasUsage) {
+      html += `<div class="glass-card warn-card">
+        <div style="font-size:14px;font-weight:800;margin-bottom:6px;">Permissions Required for Full Shield</div>
+        <div class="muted" style="margin-bottom:8px;">Grant system access so FocusShield can block distractions &amp; track app limits locally.</div>
+        ${!hasAcc ? `<div class="perm-row">
+          <div><div style="font-size:13px;font-weight:700;">Accessibility Blocker</div><div class="muted">Real-time app &amp; site shield</div></div>
+          <button class="btn-aurora" style="padding:7px 14px;font-size:12px;" onclick="bridge.openAccessibilitySettings()">Enable</button>
+        </div>` : ''}
+        ${!hasUsage ? `<div class="perm-row">
+          <div><div style="font-size:13px;font-weight:700;">Usage Access</div><div class="muted">Screen time &amp; daily app limits</div></div>
+          <button class="btn-aurora" style="padding:7px 14px;font-size:12px;" onclick="bridge.openUsageAccessSettings()">Enable</button>
+        </div>` : ''}
+      </div>`;
+    }
+
+    // Active Focus Session Banner
+    if (state.focusSession && state.focusSession.active) {
+      const rem = formatMMSS(state.focusSession.remainingSeconds);
+      html += `<div class="glass-card focus-banner row-between" onclick="switchTab('timer')">
+        <div>
+          <div style="font-size:11px;font-weight:800;color:var(--aurora-cyan);letter-spacing:0.08em;">FOCUS SESSION LIVE</div>
+          <div style="font-size:16px;font-weight:800;margin-top:2px;">${escapeHtml(state.focusSession.label)} • <span id="homeFocusCountdown">${rem}</span></div>
+        </div>
+        <button class="btn-glass" onclick="event.stopPropagation();stopFocusNow()">End</button>
+      </div>`;
+    }
+
+    // Hero Screen Time Progress Ring Card
+    html += `<div class="glass-card">
+      <div class="hero-grid">
+        <div class="ring-wrap">
+          <svg width="132" height="132" viewBox="0 0 132 132">
+            <defs>
+              <linearGradient id="homeRingGrad" x1="0" y1="0" x2="132" y2="132" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#5ee7d0"/>
+                <stop offset="0.55" stop-color="#8b7bff"/>
+                <stop offset="1" stop-color="#ff7eb6"/>
+              </linearGradient>
+            </defs>
+            <circle cx="66" cy="66" r="${r}" stroke="var(--ring-track)" stroke-width="11" fill="none"/>
+            <circle cx="66" cy="66" r="${r}" stroke="url(#homeRingGrad)" stroke-width="11" fill="none"
+              stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${dashOffset}"
+              transform="rotate(-90 66 66)"/>
+          </svg>
+          <div class="ring-center">
+            <div class="ring-value">${escapeHtml(screenText)}</div>
+            <div class="ring-sub">Screen Time</div>
+          </div>
+        </div>
+
+        <div class="stat-stack">
+          <div class="mini-stat">
+            <div>
+              <div class="mini-stat-label">Blocked Today</div>
+              <div class="muted" style="font-size:10.5px;">Urges intercepted</div>
+            </div>
+            <div class="mini-stat-num">${state.blockedToday || 0}</div>
+          </div>
+          <div class="mini-stat" onclick="switchTab('rules')" style="cursor:pointer;">
+            <div>
+              <div class="mini-stat-label">Active Rules</div>
+              <div class="muted" style="font-size:10.5px;">Apps &amp; websites</div>
+            </div>
+            <div class="mini-stat-num">${state.activeRulesCount || 0}</div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+
+    // Top Used Apps Breakdown
+    html += `<div class="section-label">Top Used Apps Today</div><div class="glass-card">`;
+    if (!hasUsage) {
+      html += `<div class="row-between">
+        <div class="muted">Enable Usage Access to inspect today's app breakdown.</div>
+        <button class="btn-glass" onclick="bridge.openUsageAccessSettings()">Enable</button>
+      </div>`;
+    } else if (!state.topApps || state.topApps.length === 0) {
+      html += `<div class="muted">No significant app usage recorded yet today.</div>`;
+    } else {
+      const maxM = Math.max(...state.topApps.map(a => a.minutes), 1);
+      const colors = ['#5ee7d0', '#8b7bff', '#ff7eb6', '#7dd3fc', '#a78bfa', '#f472b6'];
+      state.topApps.forEach((app, idx) => {
+        const w = Math.max(8, Math.round((app.minutes / maxM) * 100));
+        const initial = escapeHtml((app.appName || '?').charAt(0).toUpperCase());
+        const bg = colors[idx % colors.length];
+        html += `<div class="app-usage-row">
+          <div class="app-avatar" style="background:${bg};">${initial}</div>
+          <div class="usage-meta">
+            <div class="usage-top">
+              <span class="usage-name">${escapeHtml(app.appName)}</span>
+              <span class="usage-time">${formatDuration(app.minutes)}</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:${w}%;"></div></div>
+          </div>
+        </div>`;
+      });
+    }
+    html += `</div>`;
+    return html;
+  }
+
+  // ==================== RULES TAB ====================
+  function renderRulesTab() {
+    const rules = state.rules || [];
+    let html = `
+      <div class="row-between" style="margin:4px 2px 12px;">
+        <div>
+          <div style="font-size:20px;font-weight:800;">Control Rules</div>
+          <div class="muted">Block apps &amp; sites with zero bypass</div>
+        </div>
+        <button class="btn-aurora" onclick="openAddRuleModal()">+ Add Rule</button>
+      </div>
+
+      <div class="section-label">One-Tap Quick Templates</div>
+      <div class="templates-grid">
+        <button class="template-pill" onclick="applyTemplate('morning_1hr')">
+          <div class="template-title">🌅 Morning 1 Hr</div>
+          <div class="template-desc">Allow 08:00–09:00 only</div>
+        </button>
+        <button class="template-pill" onclick="applyTemplate('social_cap_30m')">
+          <div class="template-title">⏳ 30m Social Cap</div>
+          <div class="template-desc">Daily 30 min Usage limit</div>
+        </button>
+        <button class="template-pill" onclick="applyTemplate('full_lockdown')">
+          <div class="template-title">🛡️ Full Lockdown</div>
+          <div class="template-desc">24/7 Always Block all</div>
+        </button>
+        <button class="template-pill" onclick="applyTemplate('deep_work')">
+          <div class="template-title">🎯 Deep Work</div>
+          <div class="template-desc">Block 09:00–17:00</div>
+        </button>
+      </div>
+
+      <div class="section-label">Active Rules (${rules.length})</div>
+    `;
+
+    if (rules.length === 0) {
+      html += `<div class="glass-card" style="text-align:center;padding:28px 16px;">
+        <div style="font-weight:700;margin-bottom:6px;">No rules added yet</div>
+        <div class="muted" style="margin-bottom:14px;">Tap + Add Rule or choose a Quick Template above.</div>
+        <button class="btn-aurora" onclick="openAddRuleModal()">+ Add First Rule</button>
+      </div>`;
+    } else {
+      rules.forEach((rule, idx) => {
+        const icon = rule.isWebsite ? '🌐' : '📱';
+        html += `<div class="glass-card rule-card" onclick="openEditRuleByIndex(${idx})">
+          <div class="rule-left">
+            <div class="rule-badge">${icon}</div>
+            <div style="min-width:0;flex:1;">
+              <div class="rule-title">${escapeHtml(rule.label)}</div>
+              <div class="rule-summary">${escapeHtml(rule.summary)}</div>
+            </div>
+          </div>
+          <label class="ios-switch" onclick="event.stopPropagation()">
+            <input type="checkbox" ${rule.enabled ? 'checked' : ''} onchange="toggleRuleByIndex(${idx}, this.checked)" />
+            <span class="ios-slider"></span>
+          </label>
+        </div>`;
+      });
+    }
+    return html;
+  }
+
+  function applyTemplate(tplId) {
+    if (!bridge) return;
+    const res = JSON.parse(bridge.applyQuickTemplate(tplId));
+    if (res.state) state = res.state;
+    renderHeaderStatus();
+    renderActiveTab();
+    showToast(res.toast || 'Template applied');
+  }
+
+  function toggleRuleByIndex(idx, enabled) {
+    if (!bridge) return;
+    const rule = (state.rules || [])[idx];
+    if (!rule) return;
+    state = JSON.parse(bridge.toggleRule(rule.id, enabled));
+    renderHeaderStatus();
+  }
+
+  // ==================== TIMER TAB ====================
+  function renderTimerTab() {
+    const fs = state.focusSession || { active: false, remainingSeconds: 0, totalSeconds: 0, label: 'Focus Session' };
+    const isActive = !!fs.active;
+    const displaySecs = isActive ? fs.remainingSeconds : timerDurationMins * 60;
+    const totalSecs = isActive ? Math.max(1, fs.totalSeconds) : Math.max(1, timerDurationMins * 60);
+    const ratio = isActive ? (displaySecs / totalSecs) : 1;
+
+    const r = 88;
+    const circ = 2 * Math.PI * r;
+    const dashOffset = circ * (1 - ratio);
+
+    const presets = [
+      { mins: 15, label: '15m' },
+      { mins: 25, label: '25m' },
+      { mins: 45, label: '45m' },
+      { mins: 60, label: '1h' }
+    ];
+
+    return `
+      <div style="margin:4px 2px 12px;">
+        <div style="font-size:20px;font-weight:800;">Focus Timer</div>
+        <div class="muted">Enforces a strict distraction shield across all enabled rules</div>
+      </div>
+
+      <div class="glass-card timer-hero">
+        <div style="font-size:12px;font-weight:800;letter-spacing:0.08em;color:var(--aurora-cyan);">
+          ${isActive ? 'SHIELD ENFORCED • ACTIVE' : 'READY FOR DEEP FOCUS'}
+        </div>
+
+        <div class="timer-ring-wrap">
+          <svg width="220" height="220" viewBox="0 0 220 220">
+            <defs>
+              <linearGradient id="timerRingGrad" x1="0" y1="0" x2="220" y2="220" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#5ee7d0"/>
+                <stop offset="0.5" stop-color="#8b7bff"/>
+                <stop offset="1" stop-color="#ff7eb6"/>
+              </linearGradient>
+            </defs>
+            <circle cx="110" cy="110" r="${r}" stroke="var(--ring-track)" stroke-width="13" fill="none"/>
+            <circle id="timerProgressCircle" cx="110" cy="110" r="${r}" stroke="url(#timerRingGrad)" stroke-width="13" fill="none"
+              stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${dashOffset}"
+              transform="rotate(-90 110 110)"/>
+          </svg>
+          <div class="ring-center">
+            <div id="timerClockDisplay" class="timer-clock-text">${formatMMSS(displaySecs)}</div>
+            <div class="ring-sub">${isActive ? 'Blocking all rules' : `${timerDurationMins} min session`}</div>
+          </div>
+        </div>
+
+        <div class="preset-row">
+          ${presets.map(p => `
+            <button class="preset-chip ${!isActive && timerDurationMins === p.mins ? 'active' : ''}"
+              ${isActive ? 'disabled style="opacity:0.5;"' : ''}
+              onclick="selectTimerPreset(${p.mins})">${p.label}</button>
+          `).join('')}
+        </div>
+
+        ${isActive
+          ? `<button class="btn-danger" style="width:100%;padding:14px;font-size:14.5px;" onclick="stopFocusNow()">End Focus Session</button>`
+          : `<button class="btn-aurora" style="width:100%;padding:14px;font-size:14.5px;" onclick="startFocusNow()">Start ${timerDurationMins}m Focus Session</button>`
+        }
+      </div>
+
+      <div class="glass-card">
+        <div style="font-size:14px;font-weight:700;margin-bottom:4px;">Focused Today: ${formatDuration(state.todayFocusMinutes || 0)}</div>
+        <div class="muted">Completed focus sessions automatically credit minutes to your Weekly Insights chart &amp; Focus Score.</div>
+      </div>
+    `;
+  }
+
+  function formatMMSS(totalSec) {
+    const s = Math.max(0, Math.floor(totalSec || 0));
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+  }
+
+  function selectTimerPreset(mins) {
+    timerDurationMins = mins;
+    renderActiveTab();
+  }
+
+  function startFocusNow() {
+    if (!bridge) return;
+    const label = timerDurationMins === 60 ? '1h Deep Focus' : `${timerDurationMins}m Focus`;
+    state = JSON.parse(bridge.startFocusSession(timerDurationMins, label));
+    syncFocusTimerTicker();
+    renderActiveTab();
+    showToast(`Focus Session started (${timerDurationMins}m)`);
+  }
+
+  function stopFocusNow() {
+    if (!bridge) return;
+    const res = JSON.parse(bridge.stopFocusSession());
+    state = res.state;
+    syncFocusTimerTicker();
+    renderActiveTab();
+    const mins = res.creditedMinutes || 0;
+    showToast(mins > 0 ? `Session ended • +${mins}m logged` : 'Focus Session stopped');
+  }
+
+  function syncFocusTimerTicker() {
+    clearInterval(timerTickHandle);
+    if (!state.focusSession || !state.focusSession.active) return;
+
+    timerTickHandle = setInterval(() => {
+      if (!state.focusSession || !state.focusSession.active) {
+        clearInterval(timerTickHandle);
+        return;
+      }
+      const remSec = Math.max(0, Math.floor((state.focusSession.endMs - Date.now()) / 1000));
+      state.focusSession.remainingSeconds = remSec;
+
+      const homeCd = document.getElementById('homeFocusCountdown');
+      if (homeCd) homeCd.textContent = formatMMSS(remSec);
+
+      const timerDisp = document.getElementById('timerClockDisplay');
+      const timerCircle = document.getElementById('timerProgressCircle');
+      if (timerDisp) timerDisp.textContent = formatMMSS(remSec);
+      if (timerCircle) {
+        const r = 88;
+        const circ = 2 * Math.PI * r;
+        const total = Math.max(1, state.focusSession.totalSeconds);
+        timerCircle.setAttribute('stroke-dashoffset', String(circ * (1 - remSec / total)));
+      }
+
+      if (remSec <= 0) {
+        clearInterval(timerTickHandle);
+        showToast('Focus Session complete! Great work.');
+        loadState();
+      }
+    }, 1000);
+  }
+
+  // ==================== INSIGHTS TAB ====================
+  function renderInsightsTab() {
+    const score = state.focusScore || 0;
+    const urgesToday = state.blockedToday || 0;
+    const totalUrges = state.totalBlocked || 0;
+    const weekly = state.weeklyFocus || [];
+    const maxFocus = Math.max(...weekly.map(d => d.focusMinutes || 0), 30);
+
+    return `
+      <div style="margin:4px 2px 12px;">
+        <div style="font-size:20px;font-weight:800;">Focus Insights</div>
+        <div class="muted">100% local analytics • zero cloud tracking</div>
+      </div>
+
+      <div class="insights-grid">
+        <div class="insight-tile">
+          <div class="insight-num">${score}</div>
+          <div class="insight-lbl">Focus Score</div>
+        </div>
+        <div class="insight-tile">
+          <div class="insight-num">${urgesToday}</div>
+          <div class="insight-lbl">Urges Today</div>
+        </div>
+        <div class="insight-tile">
+          <div class="insight-num">${totalUrges}</div>
+          <div class="insight-lbl">Total Blocked</div>
+        </div>
+      </div>
+
+      <div class="glass-card">
+        <div class="row-between">
+          <div>
+            <div style="font-size:15px;font-weight:800;">Weekly Focus Minutes</div>
+            <div class="muted">Last 7 days of completed Focus Sessions</div>
+          </div>
+          <div style="font-size:12px;font-weight:700;color:var(--aurora-cyan);">${formatDuration(state.todayFocusMinutes || 0)} today</div>
+        </div>
+        <div class="chart-bars">
+          ${weekly.map(d => {
+            const hPct = Math.max(8, Math.round(((d.focusMinutes || 0) / maxFocus) * 100));
+            return `<div class="chart-col">
+              <div class="chart-val">${d.focusMinutes || 0}m</div>
+              <div class="chart-bar ${d.isToday ? 'today' : ''}" style="height:${hPct}%;"></div>
+              <div class="chart-day">${escapeHtml(d.day)}</div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <div class="glass-card">
+        <div style="font-size:15px;font-weight:800;margin-bottom:6px;">Attention Protection Summary</div>
+        <div class="muted" style="line-height:1.5;">
+          You currently have <strong>${state.activeRulesCount || 0}</strong> active control rules protecting your screen time (${state.hasUsageStats ? formatDuration(state.screenTimeMinutes) : 'Usage Access disabled'} today).
+          ${score >= 80 ? 'Excellent focus discipline today!' : 'Tip: Start a 25m Focus Session or add a daily social cap to boost your Focus Score.'}
+        </div>
+      </div>
+    `;
+  }
+
+  // ==================== MORE (ACCOUNT & SECURITY) TAB ====================
+  function renderMoreTab() {
+    const acc = state.account || {};
+    const secMode = state.securityMode || 'NORMAL';
+    const isLight = state.theme === 'light';
+
+    return `
+      <div style="margin:4px 2px 12px;">
+        <div style="font-size:20px;font-weight:800;">Account &amp; Security</div>
+        <div class="muted">Local profile, rules backup, &amp; zero-bypass lock modes</div>
+      </div>
+
+      <div class="section-label">Local Profile &amp; PIN Recovery</div>
+      <div class="glass-card">
+        ${acc.signedIn ? `
+          <div class="row-between" style="margin-bottom:12px;">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="app-avatar" style="width:44px;height:44px;background:linear-gradient(135deg,#5ee7d0,#8b7bff);">
+                ${escapeHtml((acc.name || acc.email || 'U').charAt(0).toUpperCase())}
+              </div>
+              <div>
+                <div style="font-size:15.5px;font-weight:800;">${escapeHtml(acc.name || 'FocusShield User')}</div>
+                <div class="muted">${escapeHtml(acc.email || 'No recovery email')}</div>
+              </div>
+            </div>
+            <button class="btn-glass" onclick="signOutProfile()">Sign Out</button>
+          </div>
+        ` : `
+          <div style="font-size:14px;font-weight:700;margin-bottom:4px;">Local Account Sign-In</div>
+          <div class="muted" style="margin-bottom:10px;">Stored offline on device for PIN recovery &amp; backup metadata.</div>
+        `}
+        <input id="accNameInput" class="glass-input" type="text" placeholder="Your Name" value="${escapeHtml(acc.name || '')}" />
+        <input id="accEmailInput" class="glass-input" type="email" placeholder="Recovery Email (e.g. you@example.com)" value="${escapeHtml(acc.email || '')}" />
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn-aurora" style="flex:1;" onclick="saveLocalProfile()">${acc.signedIn ? 'Update Profile' : 'Save Local Profile'}</button>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px;">
+          <button class="btn-glass" style="flex:1;" onclick="copyBackup()">📋 Backup Rules</button>
+          <button class="btn-glass" style="flex:1;" onclick="openRestoreModal()">📥 Restore Rules</button>
+        </div>
+      </div>
+
+      <div class="section-label">Protection &amp; Anti-Uninstall Modes</div>
+      <div class="glass-card mode-card ${secMode === 'NORMAL' ? 'active' : ''}" onclick="selectSecurityMode('NORMAL')">
+        <div class="row-between">
+          <div style="font-size:15px;font-weight:800;">🟢 Normal Mode</div>
+          ${secMode === 'NORMAL' ? '<span class="mode-pill">ACTIVE</span>' : ''}
+        </div>
+        <div class="muted" style="margin-top:6px;">Modify rules, pause shields, or adjust settings freely anytime.</div>
+      </div>
+
+      <div class="glass-card mode-card ${secMode === 'LOCK' ? 'active' : ''}" onclick="selectSecurityMode('LOCK')">
+        <div class="row-between">
+          <div style="font-size:15px;font-weight:800;">🔐 Lock Mode (4-Digit PIN)</div>
+          ${secMode === 'LOCK' ? '<span class="mode-pill">ACTIVE</span>' : ''}
+        </div>
+        <div class="muted" style="margin-top:6px;">Requires your 4-digit PIN every time FocusShield opens.</div>
+      </div>
+
+      <div class="glass-card mode-card ${secMode === 'STRICT' ? 'active' : ''}" onclick="selectSecurityMode('STRICT')">
+        <div class="row-between">
+          <div style="font-size:15px;font-weight:800;">🛡️ Strict Mode (Anti-Uninstall)</div>
+          ${secMode === 'STRICT' ? '<span class="mode-pill">ACTIVE</span>' : ''}
+        </div>
+        <div class="muted" style="margin-top:6px;">4-digit PIN + blocks Device Settings &amp; Package Installer so FocusShield cannot be disabled or uninstalled.</div>
+      </div>
+
+      <div class="section-label">Appearance</div>
+      <div class="glass-card row-between">
+        <div>
+          <div style="font-size:14.5px;font-weight:700;">Aurora Glass Theme</div>
+          <div class="muted">${isLight ? 'Light Frosted Glass' : 'Dark Deep Navy Aurora'}</div>
+        </div>
+        <button class="btn-glass" onclick="toggleTheme()">${isLight ? 'Switch to Dark' : 'Switch to Light'}</button>
+      </div>
+    `;
+  }
+
+  function saveLocalProfile() {
+    const name = document.getElementById('accNameInput').value.trim();
+    const email = document.getElementById('accEmailInput').value.trim();
+    if (!name && !email) {
+      showToast('Enter your name or email');
+      return;
+    }
+    state = JSON.parse(bridge.saveAccount(name, email));
+    renderActiveTab();
+    showToast('Local profile saved');
+  }
+
+  function signOutProfile() {
+    state = JSON.parse(bridge.signOutAccount());
+    renderActiveTab();
+    showToast('Signed out of local profile');
+  }
+
+  function copyBackup() {
+    const res = JSON.parse(bridge.copyBackupToClipboard());
+    if (res.ok) {
+      showToast(`Copied ${res.count} rules to clipboard`);
+    }
+  }
+
+  function openRestoreModal() {
+    document.getElementById('restoreJsonInput').value = '';
+    document.getElementById('restoreModal').classList.add('open');
+  }
+
+  function closeRestoreModal() {
+    document.getElementById('restoreModal').classList.remove('open');
+  }
+
+  function confirmRestoreBackup() {
+    const raw = document.getElementById('restoreJsonInput').value.trim();
+    if (!raw) {
+      showToast('Paste backup JSON first');
+      return;
+    }
+    const res = JSON.parse(bridge.restoreBackupFromJson(raw));
+    if (res.ok) {
+      state = res.state;
+      closeRestoreModal();
+      renderActiveTab();
+      showToast(`Restored ${res.count} rules`);
+    } else {
+      showToast(res.error || 'Invalid backup JSON');
+    }
+  }
+
+  function selectSecurityMode(mode) {
+    if (mode === 'NORMAL') {
+      const res = JSON.parse(bridge.setSecurityMode('NORMAL', ''));
+      if (res.ok) {
+        state = res.state;
+        renderHeaderStatus();
+        renderActiveTab();
+        showToast('Normal Mode activated');
+      }
+      return;
+    }
+    pendingSecurityMode = mode;
+    document.getElementById('pinSetupTitle').textContent =
+      mode === 'STRICT' ? 'Activate Strict Mode' : 'Activate Lock Mode';
+    document.getElementById('pinSetupDesc').textContent =
+      mode === 'STRICT'
+        ? 'Blocks Device Settings & Package Installer + gates FocusShield with a 4-digit PIN.'
+        : 'Gates FocusShield with a 4-digit PIN on app open.';
+    document.getElementById('pinSetupInput').value = '';
+    document.getElementById('pinSetupModal').classList.add('open');
+  }
+
+  function closePinSetupModal() {
+    document.getElementById('pinSetupModal').classList.remove('open');
+  }
+
+  function confirmSetSecurityMode() {
+    const pin = document.getElementById('pinSetupInput').value.trim();
+    const res = JSON.parse(bridge.setSecurityMode(pendingSecurityMode, pin));
+    if (res.ok) {
+      state = res.state;
+      closePinSetupModal();
+      renderHeaderStatus();
+      renderActiveTab();
+      showToast(`${pendingSecurityMode} Mode enabled`);
+    } else {
+      showToast(res.error || 'Enter a 4-digit PIN');
+    }
+  }
+
+  // ==================== ADD / EDIT RULE MODAL ====================
+  function openAddRuleModal() {
+    editingRuleId = null;
+    selectedApp = null;
+    ruleIsWebsite = false;
+    selectedRuleMode = 'ALWAYS';
+
+    document.getElementById('ruleModalTitle').textContent = 'Add Control Rule';
+    document.getElementById('targetTypeWrap').style.display = 'block';
+    document.getElementById('deleteRuleBtn').style.display = 'none';
+    document.getElementById('appSearchInput').value = '';
+    document.getElementById('webDomainInput').value = '';
+    document.getElementById('ruleStartTime').value = '08:00';
+    document.getElementById('ruleEndTime').value = '09:00';
+    document.getElementById('ruleDailyMinutes').value = '30';
+
+    setRuleTargetType(false);
+    selectRuleMode('ALWAYS');
+    ensureInstalledAppsLoaded();
+    document.getElementById('ruleModal').classList.add('open');
+  }
+
+  function openEditRuleByIndex(idx) {
+    const rule = (state.rules || [])[idx];
+    if (!rule) return;
+    editingRuleId = rule.id;
+    ruleIsWebsite = !!rule.isWebsite;
+    selectedApp = rule.isWebsite ? null : { packageName: rule.id, label: rule.label };
+
+    document.getElementById('ruleModalTitle').textContent = `Edit: ${rule.label}`;
+    document.getElementById('targetTypeWrap').style.display = 'none';
+    document.getElementById('deleteRuleBtn').style.display = 'inline-block';
+    document.getElementById('dailyLimitModeOpt').style.display = ruleIsWebsite ? 'none' : 'block';
+
+    const sh = String(rule.startHour).padStart(2, '0');
+    const sm = String(rule.startMinute).padStart(2, '0');
+    const eh = String(rule.endHour).padStart(2, '0');
+    const em = String(rule.endMinute).padStart(2, '0');
+    document.getElementById('ruleStartTime').value = `${sh}:${sm}`;
+    document.getElementById('ruleEndTime').value = `${eh}:${em}`;
+    document.getElementById('ruleDailyMinutes').value = String(rule.dailyLimitMinutes || 30);
+
+    selectRuleMode(rule.mode || 'ALWAYS');
+    document.getElementById('ruleModal').classList.add('open');
+  }
+
+  function closeRuleModal() {
+    document.getElementById('ruleModal').classList.remove('open');
+  }
+
+  function setRuleTargetType(isWeb) {
+    ruleIsWebsite = isWeb;
+    document.getElementById('segAppBtn').classList.toggle('active', !isWeb);
+    document.getElementById('segWebBtn').classList.toggle('active', isWeb);
+    document.getElementById('appPickerSection').style.display = isWeb ? 'none' : 'block';
+    document.getElementById('webInputSection').style.display = isWeb ? 'block' : 'none';
+    document.getElementById('dailyLimitModeOpt').style.display = isWeb ? 'none' : 'block';
+    if (isWeb && selectedRuleMode === 'DAILY_LIMIT') {
+      selectRuleMode('ALWAYS');
+    }
+  }
+
+  function ensureInstalledAppsLoaded() {
+    if (!bridge) return;
+    if (!installedAppsCache) {
+      try {
+        installedAppsCache = JSON.parse(bridge.getInstalledApps());
+      } catch (e) {
+        installedAppsCache = [];
+      }
+    }
+    filterAppList();
+  }
+
+  let filteredAppsCache = [];
+
+  function filterAppList() {
+    const q = (document.getElementById('appSearchInput').value || '').trim().toLowerCase();
+    const listEl = document.getElementById('appPickList');
+    filteredAppsCache = (installedAppsCache || []).filter(a =>
+      a.label.toLowerCase().includes(q) || a.packageName.toLowerCase().includes(q)
+    ).slice(0, 60);
+
+    if (filteredAppsCache.length === 0) {
+      listEl.innerHTML = `<div class="muted" style="padding:14px;text-align:center;">No matching apps found</div>`;
+      return;
+    }
+
+    listEl.innerHTML = filteredAppsCache.map((a, idx) => {
+      const isSel = selectedApp && selectedApp.packageName === a.packageName;
+      return `<div class="app-pick-item ${isSel ? 'selected' : ''}" onclick="pickInstalledAppByIndex(${idx})">
+        <div style="min-width:0;">
+          <div style="font-size:13.5px;font-weight:700;">${escapeHtml(a.label)}</div>
+          <div class="muted" style="font-size:11px;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(a.packageName)}</div>
+        </div>
+        <div style="font-size:12px;font-weight:700;color:var(--aurora-cyan);">${isSel ? 'Selected' : 'Pick'}</div>
+      </div>`;
+    }).join('');
+  }
+
+  function pickInstalledAppByIndex(idx) {
+    const app = filteredAppsCache[idx];
+    if (!app) return;
+    selectedApp = { packageName: app.packageName, label: app.label };
+    filterAppList();
+  }
+
+  function selectRuleMode(mode) {
+    selectedRuleMode = mode;
+    document.querySelectorAll('#modeOptionsList .mode-option').forEach(el => {
+      el.classList.toggle('selected', el.dataset.mode === mode);
+    });
+    const showTime = mode === 'SCHEDULE_ALLOW' || mode === 'SCHEDULE_BLOCK';
+    document.getElementById('scheduleTimesWrap').style.display = showTime ? 'grid' : 'none';
+    document.getElementById('dailyLimitWrap').style.display = mode === 'DAILY_LIMIT' ? 'block' : 'none';
+  }
+
+  function submitRuleModal() {
+    let targetId = editingRuleId;
+    let targetLabel = selectedApp ? selectedApp.label : editingRuleId;
+
+    if (!editingRuleId) {
+      if (ruleIsWebsite) {
+        const raw = document.getElementById('webDomainInput').value.trim().toLowerCase()
+          .replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
+        if (!raw || !raw.includes('.')) {
+          showToast('Enter a valid domain like x.com or youtube.com');
+          return;
+        }
+        targetId = raw;
+        targetLabel = raw;
+      } else {
+        if (!selectedApp) {
+          showToast('Select an installed app from the list');
+          return;
+        }
+        targetId = selectedApp.packageName;
+        targetLabel = selectedApp.label;
+      }
+    } else if (ruleIsWebsite) {
+      targetLabel = editingRuleId;
+    }
+
+    const startParts = (document.getElementById('ruleStartTime').value || '08:00').split(':');
+    const endParts = (document.getElementById('ruleEndTime').value || '09:00').split(':');
+    const sh = parseInt(startParts[0], 10) || 0;
+    const sm = parseInt(startParts[1], 10) || 0;
+    const eh = parseInt(endParts[0], 10) || 0;
+    const em = parseInt(endParts[1], 10) || 0;
+    const dailyMins = Math.max(1, parseInt(document.getElementById('ruleDailyMinutes').value, 10) || 30);
+
+    state = JSON.parse(bridge.saveRule(
+      targetId, targetLabel, ruleIsWebsite, selectedRuleMode, sh, sm, eh, em, dailyMins, true
+    ));
+    closeRuleModal();
+    renderHeaderStatus();
+    renderActiveTab();
+    showToast(`Saved rule for ${targetLabel}`);
+  }
+
+  function deleteEditingRule() {
+    if (!editingRuleId || !bridge) return;
+    state = JSON.parse(bridge.deleteRule(editingRuleId));
+    closeRuleModal();
+    renderHeaderStatus();
+    renderActiveTab();
+    showToast('Rule removed');
+  }
+
+  // ==================== PIN GATE ====================
+  function showPinGate() {
+    pinBuffer = '';
+    updatePinDots();
+    hidePinRecoveryForm();
+    document.getElementById('forgotPinBtn').style.display = state.hasRecoveryEmail ? 'block' : 'none';
+    document.getElementById('pinGateOverlay').classList.add('open');
+  }
+
+  function hidePinGate() {
+    document.getElementById('pinGateOverlay').classList.remove('open');
+  }
+
+  function updatePinDots() {
+    for (let i = 0; i < 4; i++) {
+      document.getElementById('dot' + i).classList.toggle('filled', i < pinBuffer.length);
+    }
+  }
+
+  function pressPinDigit(d) {
+    if (pinBuffer.length >= 4) return;
+    pinBuffer += d;
+    updatePinDots();
+    if (pinBuffer.length === 4 && bridge) {
+      setTimeout(() => {
+        const res = JSON.parse(bridge.verifyPin(pinBuffer));
+        if (res.ok) {
+          state = res.state;
+          hidePinGate();
+          renderHeaderStatus();
+          renderActiveTab();
+          syncFocusTimerTicker();
+        } else {
+          pinBuffer = '';
+          updatePinDots();
+          showToast('Incorrect PIN');
+        }
+      }, 90);
+    }
+  }
+
+  function backspacePin() {
+    if (pinBuffer.length > 0) {
+      pinBuffer = pinBuffer.slice(0, -1);
+      updatePinDots();
+    }
+  }
+
+  function showPinRecoveryForm() {
+    document.getElementById('pinKeypadWrap').style.display = 'none';
+    document.getElementById('pinRecoveryWrap').style.display = 'block';
+  }
+
+  function hidePinRecoveryForm() {
+    document.getElementById('pinRecoveryWrap').style.display = 'none';
+    document.getElementById('pinKeypadWrap').style.display = 'block';
+  }
+
+  function submitPinRecovery() {
+    const email = document.getElementById('recoverEmailInput').value.trim();
+    const newPin = document.getElementById('recoverNewPinInput').value.trim();
+    const res = JSON.parse(bridge.recoverPinWithEmail(email, newPin));
+    if (res.ok) {
+      state = res.state;
+      hidePinGate();
+      renderHeaderStatus();
+      renderActiveTab();
+      showToast('PIN reset & unlocked');
+    } else {
+      showToast(res.error || 'Recovery failed');
+    }
+  }
+
+  function exitLockedApp() {
+    if (bridge) bridge.exitApp();
+  }
+
+  document.addEventListener('DOMContentLoaded', loadState);
+</script>
+</body>
+</html>

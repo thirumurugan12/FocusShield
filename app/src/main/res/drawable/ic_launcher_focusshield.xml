@@ -6,77 +6,193 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Deep Frosted Dark Glass Base -->
+    <!-- Deep Navy Aurora Background -->
     <path android:pathData="M0,0h108v108h-108z">
         <aapt:attr name="android:fillColor">
             <gradient
-                android:startX="14"
-                android:startY="10"
-                android:endX="94"
-                android:endY="98"
+                android:startX="10"
+                android:startY="8"
+                android:endX="98"
+                android:endY="100"
                 android:type="linear">
-                <item android:offset="0" android:color="#FF0F1C2E" />
-                <item android:offset="0.55" android:color="#FF091220" />
-                <item android:offset="1" android:color="#FF050A14" />
+                <item android:offset="0" android:color="#FF0B0E2B" />
+                <item android:offset="0.55" android:color="#FF11153F" />
+                <item android:offset="1" android:color="#FF171C52" />
             </gradient>
         </aapt:attr>
     </path>
 
-    <!-- Subtle Glass Inner Rim -->
-    <path
-        android:pathData="M24,10 H84 A14,14 0 0 1 98,24 V84 A14,14 0 0 1 84,98 H24 A14,14 0 0 1 10,84 V24 A14,14 0 0 1 24,10 Z"
-        android:strokeWidth="1.5"
-        android:strokeColor="#3360A5FA"
-        android:fillColor="#1438BDF8" />
-
-    <!-- Luminous Shield Outer Fill -->
-    <path android:pathData="M54,19 L82,30 V53 C82,71 70,84 54,90 C38,84 26,71 26,53 V30 Z">
+    <!-- Aurora Ambient Glow Blobs (Cyan, Violet, Pink) -->
+    <path android:pathData="M0,0h108v108h-108z">
         <aapt:attr name="android:fillColor">
             <gradient
-                android:startX="28"
-                android:startY="22"
-                android:endX="80"
-                android:endY="88"
-                android:type="linear">
-                <item android:offset="0" android:color="#4D38BDF8" />
-                <item android:offset="1" android:color="#4D2563EB" />
+                android:centerX="28"
+                android:centerY="26"
+                android:gradientRadius="52"
+                android:type="radial">
+                <item android:offset="0" android:color="#555EE7D0" />
+                <item android:offset="1" android:color="#005EE7D0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="82"
+                android:centerY="34"
+                android:gradientRadius="48"
+                android:type="radial">
+                <item android:offset="0" android:color="#4D8B7BFF" />
+                <item android:offset="1" android:color="#008B7BFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="68"
+                android:centerY="84"
+                android:gradientRadius="44"
+                android:type="radial">
+                <item android:offset="0" android:color="#3BFF7EB6" />
+                <item android:offset="1" android:color="#00FF7EB6" />
             </gradient>
         </aapt:attr>
     </path>
 
-    <!-- Luminous Shield Glass Border -->
+    <!-- Frosted Glass Outer Container Rim -->
     <path
-        android:pathData="M54,19 L82,30 V53 C82,71 70,84 54,90 C38,84 26,71 26,53 V30 Z"
-        android:strokeWidth="2.8"
-        android:strokeColor="#FF38BDF8"
-        android:fillColor="#00000000" />
+        android:pathData="M24,10 H84 A14,14 0 0 1 98,24 V84 A14,14 0 0 1 84,98 H24 A14,14 0 0 1 10,84 V24 A14,14 0 0 1 24,10 Z"
+        android:fillColor="#1AFFFFFF"
+        android:strokeWidth="1.2"
+        android:strokeColor="#3DFFFFFF" />
 
-    <!-- Focus Target Outer Ring -->
+    <!-- Soft Cyan Halo Behind Shield -->
+    <path android:pathData="M54,18 L83,29.5 V53 C83,72 70.5,85.5 54,91.5 C37.5,85.5 25,72 25,53 V29.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="54"
+                android:centerY="52"
+                android:gradientRadius="42"
+                android:type="radial">
+                <item android:offset="0" android:color="#665EE7D0" />
+                <item android:offset="0.7" android:color="#3338BDF8" />
+                <item android:offset="1" android:color="#1A8B7BFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Frosted Glass Shield Body -->
+    <path android:pathData="M54,19.5 L81,30.2 V52.8 C81,70.5 69.2,83.2 54,89 C38.8,83.2 27,70.5 27,52.8 V30.2 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="27"
+                android:startY="20"
+                android:endX="81"
+                android:endY="88"
+                android:type="linear">
+                <item android:offset="0" android:color="#4DFFFFFF" />
+                <item android:offset="0.45" android:color="#2E5EE7D0" />
+                <item android:offset="1" android:color="#3D8B7BFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Top Specular Glass Reflection on Shield -->
+    <path android:pathData="M54,20.5 L79.5,30.6 V44 C69,48 42,46 28.5,39 V30.6 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="54"
+                android:startY="20"
+                android:endX="54"
+                android:endY="48"
+                android:type="linear">
+                <item android:offset="0" android:color="#40FFFFFF" />
+                <item android:offset="1" android:color="#00FFFFFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Glowing Gradient Shield Border -->
     <path
-        android:pathData="M54,36 A17,17 0 1,1 53.99,36 Z"
-        android:strokeWidth="2.2"
-        android:strokeColor="#FF7DD3FC"
-        android:fillColor="#1A0EA5E9" />
+        android:pathData="M54,19.5 L81,30.2 V52.8 C81,70.5 69.2,83.2 54,89 C38.8,83.2 27,70.5 27,52.8 V30.2 Z"
+        android:fillColor="#00000000"
+        android:strokeWidth="2.4">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:startX="27"
+                android:startY="20"
+                android:endX="81"
+                android:endY="88"
+                android:type="linear">
+                <item android:offset="0" android:color="#FF5EE7D0" />
+                <item android:offset="0.5" android:color="#FF38BDF8" />
+                <item android:offset="1" android:color="#FF8B7BFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Outer Focus Target Ring Glow -->
+    <path
+        android:pathData="M54,34.5 A19,19 0 1,1 53.99,34.5 Z"
+        android:fillColor="#00000000"
+        android:strokeWidth="4.2"
+        android:strokeColor="#335EE7D0" />
+
+    <!-- Outer Concentric Focus Target Ring -->
+    <path
+        android:pathData="M54,34.5 A19,19 0 1,1 53.99,34.5 Z"
+        android:fillColor="#1A0B0E2B"
+        android:strokeWidth="2.0">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:startX="35"
+                android:startY="35"
+                android:endX="73"
+                android:endY="73"
+                android:type="linear">
+                <item android:offset="0" android:color="#FF5EE7D0" />
+                <item android:offset="1" android:color="#FF38BDF8" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Middle Concentric Focus Ring -->
+    <path
+        android:pathData="M54,39 A14.5,14.5 0 1,1 53.99,39 Z"
+        android:fillColor="#00000000"
+        android:strokeWidth="1.3"
+        android:strokeColor="#997DD3FC" />
 
     <!-- Focus Target Crosshair Ticks -->
     <path
-        android:pathData="M54,31 V37 M54,69 V75 M32,53 H38 M70,53 H76"
+        android:pathData="M54,30.5 V35.5 M54,71.5 V76.5 M31,53.5 H36 M72,53.5 H77"
         android:strokeWidth="2.2"
         android:strokeLineCap="round"
-        android:strokeColor="#FFBAE6FD" />
+        android:strokeColor="#FF5EE7D0" />
 
-    <!-- Inner Timer Clock Circle -->
+    <!-- Center Timer Clock Face -->
     <path
-        android:pathData="M54,43 A10,10 0 1,1 53.99,43 Z"
+        android:pathData="M54,43.2 A10.3,10.3 0 1,1 53.99,43.2 Z"
+        android:fillColor="#4D0B0E2B"
         android:strokeWidth="2.0"
-        android:strokeColor="#FFFFFFFF"
-        android:fillColor="#330284C7" />
+        android:strokeColor="#FFFFFFFF" />
 
-    <!-- Clock Hands (Time Control Symbol) -->
+    <!-- Subtle Clock Quadrant Ticks -->
     <path
-        android:pathData="M54,47 V53 L59,56"
-        android:strokeWidth="2.4"
+        android:pathData="M54,44.8 V46.2 M54,60.8 V62.2 M45.3,53.5 H46.7 M61.3,53.5 H62.7"
+        android:strokeWidth="1.2"
+        android:strokeLineCap="round"
+        android:strokeColor="#B3FFFFFF" />
+
+    <!-- Timer Clock Hands & Center Pivot -->
+    <path
+        android:pathData="M54,47.5 V53.5 L59,56.5"
+        android:strokeWidth="2.3"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:strokeColor="#FFFFFFFF" />
+        android:strokeColor="#FF5EE7D0" />
+    <path
+        android:pathData="M54,52.2 A1.3,1.3 0 1,1 53.99,52.2 Z"
+        android:fillColor="#FFFFFFFF" />
 </vector>
