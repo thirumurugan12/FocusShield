@@ -116,6 +116,12 @@ class AppBlockerService : AccessibilityService() {
             return
         }
 
+        // 1b. Focus session: common distraction apps are blocked even without a rule
+        if (inFocusSession && activePkg.lowercase() in RuleManager.FOCUS_DISTRACTION_APPS) {
+            enforceHardBlock("Focus Session • ${appLabelOf(activePkg)}")
+            return
+        }
+
         // 2. Check Browser Websites
         val isBrowser = activePkg in browserPackages ||
             activePkg.contains("browser", ignoreCase = true) ||
@@ -125,14 +131,25 @@ class AppBlockerService : AccessibilityService() {
 
         if (isBrowser && rootNode != null) {
             val activeWebRules = rules.filter { it.isWebsite && RuleManager.shouldBlockRule(this, it) }
-            if (activeWebRules.isNotEmpty()) {
-                val domains = activeWebRules.map { RuleManager.normalizeDomain(it.id) }.filter { it.isNotEmpty() }
+            val domains = (activeWebRules.map { RuleManager.normalizeDomain(it.id) } +
+                (if (inFocusSession) RuleManager.FOCUS_DISTRACTION_SITES else emptyList()))
+                .filter { it.isNotEmpty() }
+                .distinct()
+            if (domains.isNotEmpty()) {
                 val matchedDomain = findBlockedDomain(rootNode, domains, 0)
                 if (matchedDomain != null) {
                     val label = if (inFocusSession) "Focus Session • $matchedDomain" else matchedDomain
                     enforceHardBlock(label)
                 }
             }
+        }
+    }
+
+    private fun appLabelOf(pkg: String): String {
+        return try {
+            packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
+        } catch (_: Exception) {
+            pkg
         }
     }
 

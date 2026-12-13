@@ -128,6 +128,32 @@ object RuleManager {
         saveRules(context, list)
     }
 
+    /** Starter list for the Adult Shield template. */
+    val ADULT_DOMAINS = listOf(
+        "pornhub.com", "xvideos.com", "xnxx.com", "xhamster.com",
+        "redtube.com", "youporn.com", "onlyfans.com"
+    )
+
+    /** Apps blocked during a focus session even if the user has no rule for them. */
+    val FOCUS_DISTRACTION_APPS = setOf(
+        "com.instagram.android", "com.google.android.youtube", "com.facebook.katana",
+        "com.facebook.lite", "com.snapchat.android", "com.twitter.android", "com.reddit.frontpage",
+        "com.pinterest", "com.netflix.mediaclient", "com.zhiliaoapp.musically",
+        "com.instagram.barcelona", "in.mohalla.sharechat", "com.google.android.apps.youtube.music",
+        "com.amazon.avod.thirdpartyclient", "in.startv.hotstar"
+    )
+
+    /** Websites blocked in browsers during a focus session. */
+    val FOCUS_DISTRACTION_SITES = listOf(
+        "instagram.com", "youtube.com", "facebook.com", "x.com", "twitter.com",
+        "reddit.com", "netflix.com", "snapchat.com"
+    ) + ADULT_DOMAINS
+
+    fun isAdultRule(rule: AppRule): Boolean = rule.isWebsite && rule.id.lowercase() in ADULT_DOMAINS
+
+    /** Rules that count against the free-plan limit (the adult shield is always free). */
+    fun userRuleCount(rules: List<AppRule>): Int = rules.count { !isAdultRule(it) }
+
     fun normalizeDomain(raw: String): String {
         return raw.trim().lowercase()
             .removePrefix("https://")
@@ -190,11 +216,20 @@ object RuleManager {
                     }.toMutableList()
                 } else {
                     current.map {
-                        it.copy(mode = "SCHEDULE_BLOCK", startHour = 9, startMinute = 0, endHour = 17, endMinute = 0, enabled = true)
+                        if (isAdultRule(it)) it else it.copy(mode = "SCHEDULE_BLOCK", startHour = 9, startMinute = 0, endHour = 17, endMinute = 0, enabled = true)
                     }.toMutableList()
                 }
                 saveRules(context, updatedList)
                 "Deep Work applied (Blocked 09:00–17:00)"
+            }
+            "adult_shield" -> {
+                for (d in ADULT_DOMAINS) {
+                    val existing = current.indexOfFirst { it.id.equals(d, true) }
+                    val updated = AppRule(d, d, true, "ALWAYS", 8, 0, 9, 0, 30, true)
+                    if (existing >= 0) current[existing] = updated else current.add(updated)
+                }
+                saveRules(context, current)
+                "Adult Shield on (7 sites, always blocked)"
             }
             else -> "Template applied"
         }

@@ -173,6 +173,11 @@ class MainActivity : AppCompatActivity() {
             put("securityMode", mode)
             put("theme", theme)
             put("hasAccessibility", hasAcc)
+            put("isPremium", Premium.isPremium(this@MainActivity))
+            put("priceMonth", Premium.PRICE_MONTH)
+            put("priceYear", Premium.PRICE_YEAR)
+            put("freeRuleLimit", Premium.FREE_RULE_LIMIT)
+            put("userRuleCount", RuleManager.userRuleCount(rules))
             put("hasUsageStats", hasUsage)
             put("screenTimeMinutes", screenTimeMins)
             put("blockedToday", blockedToday)
@@ -193,15 +198,20 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun isAccessibilityEnabled(): Boolean {
-        val expectedService = "$packageName/${AppBlockerService::class.java.canonicalName}"
         val enabledServices = Settings.Secure.getString(
             contentResolver,
             Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
         ) ?: return false
+        val mine = android.content.ComponentName(this, AppBlockerService::class.java)
         val splitter = TextUtils.SimpleStringSplitter(':')
         splitter.setString(enabledServices)
         while (splitter.hasNext()) {
-            if (splitter.next().equals(expectedService, ignoreCase = true)) return true
+            val item = splitter.next()
+            // Phones store either "pkg/pkg.Service" or the short form "pkg/.Service"
+            val comp = android.content.ComponentName.unflattenFromString(item)
+            if (comp != null && comp == mine) return true
+            if (item.equals(mine.flattenToString(), ignoreCase = true) ||
+                item.equals(mine.flattenToShortString(), ignoreCase = true)) return true
         }
         return false
     }
@@ -270,6 +280,13 @@ class MainActivity : AppCompatActivity() {
         ): String {
             if (isCurrentlyLocked()) return buildStateJson().toString()
             val cleanId = if (isWebsite) RuleManager.normalizeDomain(id) else id.trim()
+            val rulesNow = RuleManager.getRules(this@MainActivity)
+            val isNewRule = rulesNow.none { it.id.equals(cleanId, ignoreCase = true) }
+            if (isNewRule && !Premium.isPremium(this@MainActivity) &&
+                RuleManager.userRuleCount(rulesNow) >= Premium.FREE_RULE_LIMIT
+            ) {
+                return buildStateJson().toString()
+            }
             if (cleanId.isNotEmpty()) {
                 val cleanLabel = label.trim().ifEmpty { cleanId }
                 RuleManager.addOrUpdateRule(
@@ -313,6 +330,13 @@ class MainActivity : AppCompatActivity() {
                     put("state", buildStateJson())
                 }.toString()
             }
+            if (templateId == "full_lockdown" && !Premium.isPremium(this@MainActivity)) {
+                return JSONObject().apply {
+                    put("ok", false)
+                    put("needsPremium", true)
+                    put("state", buildStateJson())
+                }.toString()
+            }
             val msg = RuleManager.applyQuickTemplate(this@MainActivity, templateId)
             return JSONObject().apply {
                 put("ok", true)
@@ -339,6 +363,26 @@ class MainActivity : AppCompatActivity() {
             val credited = RuleManager.stopFocusSession(this@MainActivity)
             return JSONObject().apply {
                 put("creditedMinutes", credited)
+                put("state", buildStateJson())
+            }.toString()
+        }
+
+        @JavascriptInterface
+        fun startPremiumPurchase(plan: String): String {
+            val debuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+            if (debuggable) {
+                // Debug builds unlock Premium for testing. Release builds must use Play Billing.
+                Premium.setPremium(this@MainActivity, true)
+                return JSONObject().apply {
+                    put("ok", true)
+                    put("toast", "Premium unlocked (debug build)")
+                    put("state", buildStateJson())
+                }.toString()
+            }
+            // TODO: launch Google Play Billing for the selected plan ("month" or "year").
+            return JSONObject().apply {
+                put("ok", false)
+                put("toast", "Payments are coming soon")
                 put("state", buildStateJson())
             }.toString()
         }
@@ -417,6 +461,13 @@ class MainActivity : AppCompatActivity() {
                 return JSONObject().apply {
                     put("ok", false)
                     put("error", "Unlock FocusShield first.")
+                }.toString()
+            }
+            if ((mode.uppercase() == "LOCK" || mode.uppercase() == "STRICT") && !Premium.isPremium(this@MainActivity)) {
+                return JSONObject().apply {
+                    put("ok", false)
+                    put("needsPremium", true)
+                    put("error", "Premium required for Lock and Strict mode.")
                 }.toString()
             }
             val normalizedMode = when (mode.uppercase()) {

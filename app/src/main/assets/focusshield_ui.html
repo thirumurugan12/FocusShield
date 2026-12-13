@@ -1003,6 +1003,21 @@
     color: var(--text-secondary);
     font-size: 12.5px;
   }
+
+  /* ===== Premium ===== */
+  .glass-card{position:relative}
+  #themeLabel{display:none}
+  .pro-btn{border:0;border-radius:999px;padding:8px 13px;font-size:12px;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--aurora-violet),var(--aurora-pink));box-shadow:0 6px 18px rgba(139,123,255,.45);cursor:pointer;white-space:nowrap;margin-right:8px}
+  .pro-btn:active{transform:scale(.96)}
+  .pro-badge{display:inline-block;font-size:10px;font-weight:800;padding:3px 8px;border-radius:99px;background:var(--aurora-cyan);color:#0b0e2b;letter-spacing:.06em;margin-left:6px;vertical-align:middle}
+  .plan-row{display:flex;gap:10px;margin:14px 0}
+  .plan{flex:1;border-radius:20px;padding:14px 8px;text-align:center;border:1px solid var(--glass-border);background:var(--glass-bg);cursor:pointer;color:inherit;font-family:inherit}
+  .plan.sel{border:2px solid var(--aurora-cyan);background:var(--glass-card-hover)}
+  .plan .p-price{font-size:26px;font-weight:800;margin:4px 0 2px}
+  .perk{display:flex;gap:10px;font-size:14px;padding:5px 2px}
+  .perk::before{content:"\2713";color:var(--aurora-cyan);font-weight:800}
+  .lock-veil{position:absolute;inset:0;border-radius:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(11,14,43,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);cursor:pointer;padding:16px;z-index:3}
+  html[data-theme="light"] .lock-veil{background:rgba(231,238,255,.82)}
 </style>
 </head>
 <body>
@@ -1034,7 +1049,7 @@
         </svg>
       </div>
       <div>
-        <div class="brand-title">FocusShield <span style="font-size:11px;font-weight:700;opacity:0.75;">v4.0</span></div>
+        <div class="brand-title">FocusShield <span style="font-size:11px;font-weight:700;opacity:0.75;">v4.0</span><span id="proBadge" class="pro-badge" style="display:none;">PRO</span></div>
         <div id="brandStatus" class="brand-status">
           <span id="statusDot" class="status-dot"></span>
           <span id="statusText">Loading shield...</span>
@@ -1042,6 +1057,7 @@
       </div>
     </div>
     <div class="header-actions">
+      <button id="premiumBtn" class="pro-btn" onclick="openPaywall()">⭐ Go Premium</button>
       <button id="themeToggleBtn" class="theme-btn" onclick="toggleTheme()">
         <span id="themeIcon">☀️</span>
         <span id="themeLabel">Light</span>
@@ -1170,6 +1186,25 @@
   </div>
 </div>
 
+<!-- Premium Paywall -->
+<div id="paywallModal" class="modal-backdrop" onclick="if(event.target===this) closePaywall()">
+  <div class="modal-sheet">
+    <div class="sheet-handle"></div>
+    <div style="font-size:22px;font-weight:800;">Stay free of the scroll</div>
+    <div id="paywallReason" class="muted" style="margin:6px 0 2px;">Lock in the habits that actually stick.</div>
+    <div class="plan-row">
+      <button id="planMonth" class="plan" onclick="selectPlan('month')"><div class="muted">Monthly</div><div id="planMonthPrice" class="p-price">₹49</div><div class="muted">per month</div></button>
+      <button id="planYear" class="plan sel" onclick="selectPlan('year')"><div class="muted">Yearly • Best value</div><div id="planYearPrice" class="p-price">₹199</div><div id="planYearSub" class="muted">per year</div></button>
+    </div>
+    <div class="perk">Unlimited rules for apps and sites</div>
+    <div class="perk">Lock Mode and Strict Mode (PIN, anti-uninstall)</div>
+    <div class="perk">Full Lockdown template</div>
+    <div class="perk">Weekly focus insights</div>
+    <button class="btn-aurora" style="width:100%;padding:15px;font-size:15px;margin-top:14px;" onclick="buyPremium()">Unlock Premium</button>
+    <button class="btn-glass" style="width:100%;padding:12px;margin-top:8px;" onclick="closePaywall()">Maybe later</button>
+  </div>
+</div>
+
 <!-- Restore Backup Modal -->
 <div id="restoreModal" class="modal-backdrop" onclick="if(event.target===this) closeRestoreModal()">
   <div class="modal-sheet">
@@ -1263,6 +1298,41 @@
     window._toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
   }
 
+  // ==================== PREMIUM ====================
+  let selectedPlan = 'year';
+  function isPremium() { return !!state.isPremium; }
+  function openPaywall(reason) {
+    document.getElementById('paywallReason').textContent = reason || 'Lock in the habits that actually stick.';
+    document.getElementById('planMonthPrice').textContent = state.priceMonth || '\u20b949';
+    document.getElementById('planYearPrice').textContent = state.priceYear || '\u20b9199';
+    const y = parseInt(String(state.priceYear || '199').replace(/[^0-9]/g, ''), 10) || 199;
+    document.getElementById('planYearSub').textContent = 'about \u20b9' + Math.round(y / 12) + ' a month';
+    selectPlan(selectedPlan);
+    document.getElementById('paywallModal').classList.add('open');
+  }
+  function closePaywall() { document.getElementById('paywallModal').classList.remove('open'); }
+  function selectPlan(p) {
+    selectedPlan = p;
+    document.getElementById('planMonth').classList.toggle('sel', p === 'month');
+    document.getElementById('planYear').classList.toggle('sel', p === 'year');
+  }
+  function buyPremium() {
+    if (!bridge) return;
+    const res = JSON.parse(bridge.startPremiumPurchase(selectedPlan));
+    if (res.state) state = res.state;
+    showToast(res.toast || 'Done');
+    if (res.ok) {
+      closePaywall();
+      renderHeaderStatus();
+      renderActiveTab();
+    }
+  }
+  function requirePremium(reason) {
+    if (isPremium()) return true;
+    openPaywall(reason);
+    return false;
+  }
+
   function loadState() {
     if (!bridge) return;
     try {
@@ -1286,6 +1356,10 @@
   };
 
   window.handleBackPress = function() {
+    if (document.getElementById('paywallModal').classList.contains('open')) {
+      closePaywall();
+      return 'handled';
+    }
     if (document.getElementById('ruleModal').classList.contains('open')) {
       closeRuleModal();
       return 'handled';
@@ -1323,6 +1397,10 @@
   }
 
   function renderHeaderStatus() {
+    const pb = document.getElementById('premiumBtn');
+    if (pb) pb.style.display = state.isPremium ? 'none' : 'inline-block';
+    const badge = document.getElementById('proBadge');
+    if (badge) badge.style.display = state.isPremium ? 'inline-block' : 'none';
     const dot = document.getElementById('statusDot');
     const txt = document.getElementById('statusText');
     if (state.hasAccessibility) {
@@ -1497,12 +1575,16 @@
           <div class="template-desc">Daily 30 min Usage limit</div>
         </button>
         <button class="template-pill" onclick="applyTemplate('full_lockdown')">
-          <div class="template-title">🛡️ Full Lockdown</div>
+          <div class="template-title">🛡️ Full Lockdown${isPremium() ? '' : '<span class="pro-badge">PRO</span>'}</div>
           <div class="template-desc">24/7 Always Block all</div>
         </button>
         <button class="template-pill" onclick="applyTemplate('deep_work')">
           <div class="template-title">🎯 Deep Work</div>
           <div class="template-desc">Block 09:00–17:00</div>
+        </button>
+        <button class="template-pill" onclick="applyTemplate('adult_shield')">
+          <div class="template-title">🔞 Adult Shield</div>
+          <div class="template-desc">Always block adult sites • Free</div>
         </button>
       </div>
 
@@ -1538,8 +1620,10 @@
 
   function applyTemplate(tplId) {
     if (!bridge) return;
+    if (tplId === 'full_lockdown' && !requirePremium('Full Lockdown is a Premium feature.')) return;
     const res = JSON.parse(bridge.applyQuickTemplate(tplId));
     if (res.state) state = res.state;
+    if (res.needsPremium) { openPaywall('Full Lockdown is a Premium feature.'); return; }
     renderHeaderStatus();
     renderActiveTab();
     showToast(res.toast || 'Template applied');
@@ -1599,7 +1683,7 @@
           </svg>
           <div class="ring-center">
             <div id="timerClockDisplay" class="timer-clock-text">${formatMMSS(displaySecs)}</div>
-            <div class="ring-sub">${isActive ? 'Blocking all rules' : `${timerDurationMins} min session`}</div>
+            <div class="ring-sub">${isActive ? 'Blocking apps and sites' : `${timerDurationMins} min session`}</div>
           </div>
         </div>
 
@@ -1735,6 +1819,7 @@
             </div>`;
           }).join('')}
         </div>
+        ${isPremium() ? '' : `<div class="lock-veil" onclick="openPaywall('Weekly insights are a Premium feature.')"><div style="font-size:16px;font-weight:800;">🔒 Premium insight</div><div class="muted" style="margin:4px 0 10px;">See your focus trend for the whole week</div><button class="pro-btn" style="margin-right:0;">Unlock</button></div>`}
       </div>
 
       <div class="glass-card">
@@ -1800,7 +1885,7 @@
 
       <div class="glass-card mode-card ${secMode === 'LOCK' ? 'active' : ''}" onclick="selectSecurityMode('LOCK')">
         <div class="row-between">
-          <div style="font-size:15px;font-weight:800;">🔐 Lock Mode (4-Digit PIN)</div>
+          <div style="font-size:15px;font-weight:800;">🔐 Lock Mode (4-Digit PIN)${isPremium() ? '' : '<span class="pro-badge">PRO</span>'}</div>
           ${secMode === 'LOCK' ? '<span class="mode-pill">ACTIVE</span>' : ''}
         </div>
         <div class="muted" style="margin-top:6px;">Requires your 4-digit PIN every time FocusShield opens.</div>
@@ -1808,7 +1893,7 @@
 
       <div class="glass-card mode-card ${secMode === 'STRICT' ? 'active' : ''}" onclick="selectSecurityMode('STRICT')">
         <div class="row-between">
-          <div style="font-size:15px;font-weight:800;">🛡️ Strict Mode (Anti-Uninstall)</div>
+          <div style="font-size:15px;font-weight:800;">🛡️ Strict Mode (Anti-Uninstall)${isPremium() ? '' : '<span class="pro-badge">PRO</span>'}</div>
           ${secMode === 'STRICT' ? '<span class="mode-pill">ACTIVE</span>' : ''}
         </div>
         <div class="muted" style="margin-top:6px;">4-digit PIN + blocks Device Settings &amp; Package Installer so FocusShield cannot be disabled or uninstalled.</div>
@@ -1887,6 +1972,7 @@
       }
       return;
     }
+    if (!requirePremium('Lock and Strict mode are Premium features.')) return;
     pendingSecurityMode = mode;
     document.getElementById('pinSetupTitle').textContent =
       mode === 'STRICT' ? 'Activate Strict Mode' : 'Activate Lock Mode';
@@ -1918,6 +2004,10 @@
 
   // ==================== ADD / EDIT RULE MODAL ====================
   function openAddRuleModal() {
+    if (!isPremium() && (state.userRuleCount || 0) >= (state.freeRuleLimit || 5)) {
+      openPaywall('The free plan includes ' + (state.freeRuleLimit || 5) + ' rules. Go Premium for unlimited.');
+      return;
+    }
     editingRuleId = null;
     selectedApp = null;
     ruleIsWebsite = false;
